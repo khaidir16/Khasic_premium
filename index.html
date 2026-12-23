@@ -12,31 +12,37 @@
     <aside class="sidebar">
       <div class="logo">🎵 MusikKu</div>
       <nav class="nav-list">
-        <button class="nav active" data-view="browse">🏠 <span>Jelajah</span></button>
+        <button class="nav active" data-view="browse">🏠 <span>Beranda</span></button>
         <button class="nav" data-view="favorites">♥ <span>Favorit</span></button>
         <button class="nav" data-view="queue">☰ <span>Antrian</span></button>
         <button class="nav" id="btn-settings">⚙ <span>Pengaturan</span></button>
       </nav>
       <p class="note">
-        Lagu YouTube diputar lewat player resmi YouTube (bukan diunduh).
-        Audius &amp; Jamendo menyediakan musik yang boleh di-stream gratis.
+        Lagu diputar lewat player resmi YouTube (bukan diunduh). Data lagu dari katalog iTunes,
+        plus musik gratis dari Audius &amp; Jamendo.
       </p>
     </aside>
 
     <main class="content">
-      <section id="view-browse" class="view active">
-        <form id="search-form" class="search">
-          <input id="search-input" type="search" autocomplete="off"
-                 placeholder="Cari lagu/artis, atau tempel link YouTube…">
-          <button type="submit">Cari</button>
+      <div class="topbar">
+        <form id="search-form" class="search" autocomplete="off" role="search">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="search-input" type="search" placeholder="Apa yang ingin kamu dengarkan?"
+                 aria-label="Cari lagu atau artis" aria-autocomplete="list" aria-controls="suggest">
+          <ul id="suggest" class="suggest" role="listbox" hidden></ul>
         </form>
-        <div class="tabs" id="source-tabs">
-          <button class="tab active" data-source="all">Semua</button>
-          <button class="tab" data-source="youtube">YouTube</button>
-          <button class="tab" data-source="audius">Audius</button>
-          <button class="tab" data-source="jamendo">Jamendo</button>
+      </div>
+
+      <section id="view-browse" class="view active">
+        <div class="tabs" id="filter-tabs" hidden>
+          <button class="tab active" data-filter="all">Semua</button>
+          <button class="tab" data-filter="songs">Lagu</button>
+          <button class="tab" data-filter="artists">Artis</button>
+          <button class="tab" data-filter="audius">Audius</button>
+          <button class="tab" data-filter="jamendo">Jamendo</button>
+          <button class="tab" data-filter="youtube">YouTube</button>
         </div>
-        <div id="results"></div>
+        <div id="browse"></div>
       </section>
 
       <section id="view-favorites" class="view">
@@ -62,7 +68,7 @@
       <img id="np-art" class="art" alt="">
       <div class="meta">
         <div id="np-title" class="title">Belum ada lagu</div>
-        <div id="np-artist" class="artist">Pilih lagu untuk diputar</div>
+        <div id="np-artist" class="artist">Ketik judul lagu untuk mulai</div>
       </div>
       <button id="np-fav" class="icon fav" title="Favorit" aria-label="Favorit">♥</button>
     </div>
@@ -91,17 +97,22 @@
       <label>YouTube Data API key
         <input id="key-youtube" type="text" autocomplete="off" placeholder="AIza…">
       </label>
-      <small>Gratis dari <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>
-        (aktifkan "YouTube Data API v3" → buat API key). Kuota gratis ±100 pencarian/hari.</small>
-      <label>Jamendo Client ID
+      <small>Wajib agar lagu diputar <b>penuh</b>. Tanpa key, lagu katalog hanya preview 30 detik.
+        Gratis dari <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>
+        (aktifkan "YouTube Data API v3" → buat API key). Kuota gratis ±100 lagu baru/hari;
+        lagu yang sudah pernah diputar tidak memakai kuota lagi.</small>
+      <label>Jamendo Client ID (opsional)
         <input id="key-jamendo" type="text" autocomplete="off" placeholder="mis. a1b2c3d4">
       </label>
-      <small>Gratis dari <a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">devportal.jamendo.com</a>.
-        Audius tidak butuh key.</small>
-      <p class="muted">Key hanya disimpan di browser ini (localStorage).</p>
+      <small>Gratis dari <a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">devportal.jamendo.com</a>.</small>
+      <label class="check">
+        <input id="opt-autoplay" type="checkbox">
+        Putar otomatis lagu serupa saat antrian habis
+      </label>
+      <p class="muted">Semua pengaturan hanya disimpan di browser ini (localStorage).</p>
       <div class="dialog-actions">
         <button value="cancel" class="ghost">Batal</button>
-        <button value="save">Simpan</button>
+        <button value="save" class="primary">Simpan</button>
       </div>
     </form>
   </dialog>
