@@ -62,6 +62,12 @@ YouTube/YouTube Music atau daftar judul (mis. disalin dari Spotify); kartu lagu 
 **Radar Rilis** (`#/releases`); **Blend** (`#/blend/<uid>`, playlist gabungan selera kamu & teman, dengan % kecocokan).
 Selera untuk Blend dibagikan ke profil hanya bila "Aktivitas teman" aktif.
 
+**Beranda kaya rekomendasi & riwayat**: Sering kamu putar, Lagi dari <artis favorit> (3 baris), Lagu baru untukmu,
+Kolaborasi artis favoritmu, Kenangan (lagu lama yang sering diputar), Populer di genre favoritmu, Indo Pop, K-Pop, Hits dunia.
+Seksi yang butuh internet dimuat saat hampir terlihat (`asyncSection({ lazy: true })`). **Riwayat putar** (`#/history`): semua
+lagu, video YouTube, dan radio yang mulai diputar (maks. 500, per perangkat), per hari, dengan jam & lama didengar, cari, filter,
+hapus satu/semua.
+
 ## Sumber data
 
 | Bagian | Sumber | Butuh key? |
@@ -146,4 +152,6 @@ js/sharecard.js    kartu lagu 1080×1920 untuk Story
 js/badges.js       lencana Pencapaian
 js/foryou.js       Untuk Kamu (mix mingguan) & Radar Rilis
 js/blend.js        Blend (selera kamu + teman)
+js/history.js      Riwayat putar
+js/homefeed.js     rekomendasi tambahan di Beranda
 ```

@@ -108,13 +108,14 @@ async function buildForYou() {
     groups.discover.push(...take(discover, FY_SIZE - groups.discover.length - groups.collab.length - groups.deep.length));
   }
   const strip = (l) => l.map(({ t, why }) => ({ t, why }));
-  return { week: seed, sig: topIds.join(','), built: Date.now(), groups: { discover: strip(groups.discover), collab: strip(groups.collab), deep: strip(groups.deep) } };
+  const favGenres = pickGenres.map((g) => ({ id: g.id, name: g.name || GENRE_FALLBACK_NAMES[g.id] || '' })).filter((g) => g.id && g.name);
+  return { week: seed, sig: topIds.join(','), built: Date.now(), genres: favGenres, groups: { discover: strip(groups.discover), collab: strip(groups.collab), deep: strip(groups.deep) } };
 }
 
 let forYouPending = null;
 function forYou({ refresh = false } = {}) {
   const saved = store.get('foryou', null);
-  if (!refresh && saved?.week === weekStart() && fyTracks(saved).length) return Promise.resolve(saved);
+  if (!refresh && saved?.week === weekStart() && fyTracks(saved).length && saved.genres) return Promise.resolve(saved);
   if (!forYouPending) {
     forYouPending = buildForYou()
       .then((mix) => { if (mix) store.set('foryou', mix); return mix; })

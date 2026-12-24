@@ -19,6 +19,7 @@ const ROUTES = [
   [/^\/foryou$/, pageForYou],
   [/^\/releases$/, pageReleases],
   [/^\/blend$/, pageBlendPicker],
+  [/^\/history$/, pageHistory],
   [/^\/blend\/([\w-]+)$/, pageBlend],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
@@ -151,12 +152,10 @@ function contextCover(c) {
 /* ---------- Rekomendasi & Daily Mix ---------- */
 
 async function recommendations() {
-  const played = new Set(state.history.map(keyOf));
-  const ids = topArtistsForUser(4).map((a) => a.id).filter(Boolean).slice(0, 3);
-  primeArtistSongs(topArtistsForUser(6).map((a) => a.id).filter(Boolean));
-  const lists = await Promise.all(ids.map((id) => artistSongs(id).catch(() => [])));
-  const picks = lists.flatMap((l) => shuffled(l.filter((t) => !played.has(keyOf(t))), todayKey()).slice(0, 6));
-  return shuffled(picks, todayKey()).slice(0, 15);
+  const ids = topArtistsForUser(6).map((a) => a.id).filter(Boolean);
+  primeArtistSongs(ids);
+  const lists = await Promise.all(ids.map((id) => freshArtistSongs(id)));
+  return shuffled(lists.flatMap((l) => l.slice(0, 4)), todayKey()).slice(0, 24);
 }
 
 const MIX_COLORS = ['#e8115b', '#1e3264', '#148a08'];
@@ -211,8 +210,14 @@ function pageHome(page) {
       ctx: `mix:${m.n}`,
     }))), { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
     artists: () => (top.length ? section('Artis favoritmu', artistCards(top)) : null),
-    recent: () => (state.history.length ? section('Terakhir diputar', trackCards(state.history.slice(0, 15), CTX.section('Terakhir diputar'))) : null),
-    recommend: () => (state.history.length ? asyncSection('Mungkin kamu suka', recommendations, (t) => trackCards(t, CTX.section('Mungkin kamu suka')),
+    recent: () => {
+      const recent = historyQueue(state.listenLog.slice().reverse()).slice(0, 20);
+      const list = recent.length ? recent : state.history.slice(0, 15);
+      return list.length ? section('Terakhir diputar', trackCards(list, CTX.section('Terakhir diputar')),
+        { label: 'Riwayat', onclick: () => navigate('/history') }) : null;
+    },
+    ...EXTRA_HOME_BUILDERS,
+    recommend: () => (topArtistsForUser(1).some((a) => a.id) ? asyncSection('Mungkin kamu suka', recommendations, (t) => trackCards(t, CTX.section('Mungkin kamu suka')),
       { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
     top: () => asyncSection('Top lagu Indonesia', () => chart('id'), (t) => trackCards(t.slice(0, 20), CTX.chart(CHARTS[0])),
       { tall: true, more: { onclick: () => navigate('/chart/id') } }),
@@ -670,6 +675,7 @@ function pageLibrary(page) {
       el('a', { class: 'icon big', href: '#/admin', title: 'Panel Admin', 'aria-label': 'Panel Admin', 'data-admin-only': '', hidden: '' }, '🛡'),
       el('button', { class: 'icon big install-btn', 'data-act': 'install', title: 'Install aplikasi', 'aria-label': 'Install aplikasi', hidden: '' }, '⬇'),
       el('button', { class: 'icon big account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
+      el('a', { class: 'icon big', href: '#/history', title: 'Riwayat putar', 'aria-label': 'Riwayat putar' }, '🕘'),
       el('a', { class: 'icon big', href: '#/stats', title: 'Statistik kamu', 'aria-label': 'Statistik kamu' }, '📊'),
       el('button', { class: 'icon big', title: 'Pengaturan', 'aria-label': 'Pengaturan', onclick: openSettings }, '⚙'),
       el('button', { class: 'icon big', title: 'Buat atau impor playlist', 'aria-label': 'Buat atau impor playlist', onclick: (e) => newPlaylistMenu(e.currentTarget) }, '＋'))));

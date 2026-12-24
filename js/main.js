@@ -529,7 +529,7 @@ function init() {
     updateMediaSession();
     renderNowPlaying();
     refreshLyricViews();
-    if (routeName() === 'queue') renderRoute({ keepScroll: true });
+    if (['queue', 'history'].includes(routeName())) renderRoute({ keepScroll: true });
     if (routeName() === 'lyrics') setPageColor($('#page'), dominantColor(state.current?.artwork));
   });
   on('playstate', () => publishNowPlaying());
@@ -550,6 +550,7 @@ function init() {
     refreshLyricViews();
   });
   on('queue', () => { if (routeName() === 'queue') renderRoute({ keepScroll: true }); });
+  on('history', () => { if (['history', 'home'].includes(routeName())) renderRoute({ keepScroll: true }); });
   on('account', () => {
     updateAccountUI();
     updateMaintenance();

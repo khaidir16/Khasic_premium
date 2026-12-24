@@ -43,7 +43,7 @@ function ctxPlay(ctxKey, start) {
 function trackList(tracks, opts = {}) {
   const {
     context = null, numbered = true, showArt = true, showAlbum = true,
-    numberOf = null, onPlay = null, reorder = null, menu = {}, compact = false,
+    numberOf = null, onPlay = null, reorder = null, menu = {}, compact = false, detail = null,
   } = opts;
   const ul = el('ul', { class: `tracks${showAlbum ? ' with-album' : ''}${compact ? ' compact' : ''}` });
   tracks.forEach((t, i) => {
@@ -73,7 +73,7 @@ function trackList(tracks, opts = {}) {
       class: 'icon fav', title: 'Simpan ke Lagu yang Disukai', 'aria-label': 'Suka',
       onclick: (e) => { e.stopPropagation(); toggleLike(t); },
     }, '♥'),
-    el('span', { class: 'dur', text: t.duration ? fmt(t.duration) : '' }),
+    el('span', { class: 'dur', text: detail ? detail(t, i) : t.duration ? fmt(t.duration) : '' }),
     el('button', {
       class: 'icon more', title: 'Opsi lainnya', 'aria-label': `Opsi untuk ${t.title}`,
       onclick: (e) => { e.stopPropagation(); openTrackMenu(t, e.currentTarget, menuOpts); },
@@ -202,10 +202,24 @@ function errorBox(err) {
 const loading = (tall) => el('div', { class: tall ? 'skeleton tall' : 'skeleton' });
 
 // Section yang diisi secara asinkron agar halaman langsung tampil.
-function asyncSection(title, loader, render, { hideOnEmpty = false, hideOnError = false, more, tall = false } = {}) {
+// lazy: data baru dimuat saat seksi hampir terlihat (Beranda panjang tetap cepat & hemat permintaan)
+function whenNearView(node, fn) {
+  const root = $('.main');
+  if (!('IntersectionObserver' in window) || !root) return Promise.resolve().then(fn);
+  return new Promise((resolve, reject) => {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      Promise.resolve().then(fn).then(resolve, reject);
+    }, { root, rootMargin: '0px 0px 900px 0px' });
+    io.observe(node);
+  });
+}
+
+function asyncSection(title, loader, render, { hideOnEmpty = false, hideOnError = false, more, tall = false, lazy = false } = {}) {
   const body = el('div', {}, loading(tall));
   const sec = el('section', { class: 'section' }, title ? sectionHead(title, more) : null, body);
-  Promise.resolve().then(loader).then((data) => {
+  (lazy ? whenNearView(sec, loader) : Promise.resolve().then(loader)).then((data) => {
     if (hideOnEmpty && (!data || !data.length)) return sec.remove();
     body.replaceChildren(data && (!Array.isArray(data) || data.length) ? render(data) : el('p', { class: 'muted', text: 'Tidak ada hasil.' }));
     refreshHighlights(body);
@@ -291,11 +305,11 @@ function playlistSubmenu(tracks) {
 }
 
 function openTrackMenu(t, anchor, opts = {}) {
-  const { playlistId, index, queue, onRemove } = opts;
+  const { playlistId, index, queue, onRemove, removeLabel = 'Hapus dari playlist ini' } = opts;
   openMenu([
     { icon: '＋', label: 'Tambahkan ke playlist', submenu: playlistSubmenu(t) },
     playlistId ? { icon: '−', label: 'Hapus dari playlist ini', action: () => removeFromPlaylist(playlistId, index) } : null,
-    onRemove ? { icon: '−', label: 'Hapus dari playlist ini', action: () => onRemove(index) } : null,
+    onRemove ? { icon: '−', label: removeLabel, action: () => onRemove(index) } : null,
     { icon: '♥', label: isLiked(t) ? 'Hapus dari Lagu yang Disukai' : 'Simpan ke Lagu yang Disukai', action: () => toggleLike(t) },
     { sep: true },
     { icon: '⤵', label: 'Putar berikutnya', action: () => playNext(t) },

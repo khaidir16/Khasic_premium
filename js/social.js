@@ -460,6 +460,7 @@ function accountSection() {
     accountTile('👥', 'Aktivitas teman', { href: '/friends' }),
     accountTile('♫', 'Blend dengan teman', { href: '/blend' }),
     accountTile('🎧', jamActive() ? 'Buka Dengar Bareng' : 'Dengar Bareng', { onclick: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) }),
+    accountTile('🕘', 'Riwayat putar', { href: '/history' }),
     accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
     accountTile('🏅', 'Pencapaian', { href: '/badges' }),
     accountTile('⚙', 'Pengaturan', { onclick: openSettings }),
@@ -487,6 +488,7 @@ function pageMe(page) {
         ? el('p', { class: 'muted small', text: 'Halaman login Google dibuka di tab ini, lalu kamu otomatis kembali ke sini.' }) : null),
     installCard({ force: true }) || '',
     el('div', { class: 'acct-grid' },
+      accountTile('🕘', 'Riwayat putar', { href: '/history' }),
       accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
       accountTile('🏅', 'Pencapaian', { href: '/badges' }),
       accountTile('⚙', 'Pengaturan', { onclick: openSettings })));

@@ -154,8 +154,51 @@ function pushRecentContext(ctx) {
 /* ---------- Statistik pemutaran (ala Wrapped) ---------- */
 
 // Lagu dihitung "diputar" setelah didengar 30 detik, seperti Spotify.
-const listen = { key: null, sec: 0, entry: null, lastTick: 0 };
+const listen = { key: null, sec: 0, entry: null, log: null, lastTick: 0 };
 let playsDirty = false;
+
+/* Riwayat putar: setiap lagu/video yang mulai diputar (berapa pun lamanya), disimpan di perangkat ini */
+const HISTORY_MAX = 500;
+const slimEntry = (t) => { const { addedAt, k, at, s, ...rest } = t; return rest; };
+function loadListenLog() {
+  const saved = store.get('listenLog', null);
+  if (Array.isArray(saved)) return saved;
+  // Pertama kali: isi dari data statistik yang sudah ada
+  return state.plays.slice(-HISTORY_MAX).map((p) => ({ ...slimEntry(p), k: p.k || keyOf(p), at: p.at, s: p.s || 0 }));
+}
+state.listenLog = loadListenLog();
+
+function logListenStart(t) {
+  const k = keyOf(t);
+  const last = state.listenLog[state.listenLog.length - 1];
+  // Lagu yang sama dilanjutkan sebentar kemudian (mis. setelah halaman dimuat ulang) tidak dicatat dua kali
+  if (last && last.k === k && Date.now() - last.at < 10 * 60e3 && (last.s || 0) < 30) {
+    listen.log = last;
+    return;
+  }
+  listen.log = { ...slimEntry(t), k, at: Date.now(), s: 0 };
+  state.listenLog.push(listen.log);
+  if (state.listenLog.length > HISTORY_MAX) state.listenLog.splice(0, state.listenLog.length - HISTORY_MAX);
+  store.set('listenLog', state.listenLog);
+}
+
+function removeHistoryEntry(entry) {
+  const i = state.listenLog.indexOf(entry);
+  if (i < 0) return;
+  state.listenLog.splice(i, 1);
+  if (listen.log === entry) listen.log = null;
+  store.set('listenLog', state.listenLog);
+  emit('history');
+}
+
+function clearListenHistory() {
+  state.listenLog = [];
+  listen.log = null;
+  state.history = [];
+  store.set('listenLog', []);
+  store.set('history', []);
+  emit('history');
+}
 
 function startListen(t) {
   flushPlays();
@@ -163,6 +206,7 @@ function startListen(t) {
   listen.sec = 0;
   listen.entry = null;
   listen.lastTick = performance.now();
+  logListenStart(t);
 }
 
 function trackListening() {
@@ -181,15 +225,15 @@ function trackListening() {
     if (state.plays.length > 2000) state.plays.splice(0, state.plays.length - 2000);
     playsDirty = true;
   }
-  if (listen.entry) {
-    listen.entry.s = Math.round(listen.sec);
-    playsDirty = true;
-  }
+  if (listen.entry) listen.entry.s = Math.round(listen.sec);
+  if (listen.log) listen.log.s = Math.max(listen.log.s || 0, Math.round(listen.sec));
+  playsDirty = true;
 }
 
 function flushPlays() {
   if (!playsDirty) return;
   store.set('plays', state.plays);
+  store.set('listenLog', state.listenLog);
   playsDirty = false;
 }
 

@@ -1292,3 +1292,16 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
 .opt-keys { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
 .opt-keys > label:first-of-type { margin-top: 8px; }
 .opt-keys-title { font-size: 13px; color: var(--accent-text); }
+
+/* Riwayat putar */
+.hist-note { margin: -12px 0 12px; }
+.hist-tools { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+.hist-tools .hist-search { flex: 1; max-width: 420px; margin: 0; }
+.hist-day { font-size: 15px; font-weight: 800; margin: 22px 0 6px; color: var(--muted); }
+.hist-day::first-letter { text-transform: uppercase; }
+.hist-list .dur { min-width: 96px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hist-more { display: block; margin: 20px auto 0; }
+.home-group:empty { display: none; }
+@media (max-width: 760px) {
+  .hist-list .dur { min-width: 0; font-size: 11px; }
+}
