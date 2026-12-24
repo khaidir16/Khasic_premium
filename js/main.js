@@ -266,6 +266,8 @@ const ACTIONS = {
   voice: () => voiceSearch(),
   karaoke: () => openKaraoke(),
   'karaoke-close': () => closeKaraoke(),
+  'story-close': () => closeWrapped(),
+  wrapped: () => openWrapped(),
 };
 
 /* ---------- Install sebagai aplikasi (PWA) ---------- */
@@ -444,6 +446,7 @@ function init() {
   renderRoute();
 
   setupPwa();
+  setupStory();
   if (!SpeechRec) $('#mic-btn')?.remove();
   updateAccountUI();
   initCloud();

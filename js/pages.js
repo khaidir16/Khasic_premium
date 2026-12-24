@@ -762,6 +762,8 @@ function pageStats(page) {
   }
   const topA = s.topArtists[0];
   const topT = s.topTracks[0];
+  page.append(el('button', { class: 'wrapped-cta', 'data-act': 'wrapped' },
+    el('span', { class: 'wc-icon', text: '▶' }), el('div', {}, el('b', { text: 'Putar Wrapped kamu' }), el('small', { text: 'Cerita perjalanan musikmu, bisa dibagikan ke IG Story/WA' }))));
   const shareText = `${Math.round(s.sec / 60)} menit mendengarkan musik di ${brandName()}. Artis teratas: ${topA?.name}. Lagu teratas: ${topT?.track.title} — ${topT?.track.artist}.`;
   const wrapped = el('div', { class: 'wrapped' },
     el('div', { class: 'w-big' }, el('b', { text: Math.round(s.sec / 60).toLocaleString('id-ID') }), ' menit mendengarkan'),
