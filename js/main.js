@@ -388,8 +388,11 @@ function renderAccentRow() {
 }
 
 function openSettings() {
-  $('#key-youtube').value = state.keys.youtube;
-  $('#key-jamendo').value = state.keys.jamendo;
+  // Kunci API hanya terlihat & bisa diubah oleh admin/superadmin
+  const admin = !!cloud.isAdmin;
+  $('#opt-keys').hidden = !admin;
+  $('#key-youtube').value = admin ? state.keys.youtube : '';
+  $('#key-jamendo').value = admin ? state.keys.jamendo : '';
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
@@ -442,13 +445,15 @@ function init() {
     themePreview.accent = null;
     applyTheme();
     if (!saved) return;
-    state.keys.youtube = $('#key-youtube').value.trim();
-    state.keys.jamendo = $('#key-jamendo').value.trim();
+    if (cloud.isAdmin) {
+      state.keys.youtube = $('#key-youtube').value.trim();
+      state.keys.jamendo = $('#key-jamendo').value.trim();
+      store.set('ytKey', state.keys.youtube);
+      store.set('jamendoId', state.keys.jamendo);
+    }
     state.autoplay = $('#opt-autoplay').checked;
     setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
     if ($('#opt-activity').checked !== state.shareActivity) setShareActivity($('#opt-activity').checked);
-    store.set('ytKey', state.keys.youtube);
-    store.set('jamendoId', state.keys.jamendo);
     store.set('autoplay', state.autoplay);
     for (const k of [...cache.keys()]) if (k.startsWith('jamendo|') || k.startsWith('yt|')) cache.delete(k);
     toast('Pengaturan disimpan');

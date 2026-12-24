@@ -1287,3 +1287,8 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
 .blend-match small { grid-column: 1 / -1; }
 .blend-meter { height: 10px; border-radius: 10px; background: rgba(var(--fg), .1); overflow: hidden; }
 .blend-meter > div { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #19b4c9, #7c5cff, #ff4f8b); transition: width .8s var(--ease); }
+
+/* Kunci API (khusus admin) di Pengaturan */
+.opt-keys { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
+.opt-keys > label:first-of-type { margin-top: 8px; }
+.opt-keys-title { font-size: 13px; color: var(--accent-text); }
