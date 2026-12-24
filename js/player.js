@@ -1,0 +1,550 @@
+'use strict';
+/* Mesin pemutar: audio HTML5 + YouTube IFrame, antrian ala Spotify, timer tidur */
+
+const audio = new Audio();
+audio.preload = 'metadata';
+let ytPlayer = null;
+let ytReady = false;
+let pendingYT = null;
+let playToken = 0;
+let previewNoticeShown = false;
+
+window.onYouTubeIframeAPIReady = () => {
+  ytPlayer = new YT.Player('yt-player', {
+    width: '100%',
+    height: '100%',
+    playerVars: { playsinline: 1, rel: 0 },
+    events: {
+      onReady: () => {
+        ytReady = true;
+        ytPlayer.setVolume(state.volume);
+        if (state.muted) ytPlayer.mute();
+        if (pendingYT) {
+          const { id, autoplay } = pendingYT;
+          pendingYT = null;
+          if (autoplay) ytPlayer.loadVideoById(id);
+          else ytPlayer.cueVideoById(id);
+        }
+      },
+      onStateChange: onYouTubeState,
+      onError: onYouTubeError,
+    },
+  });
+};
+
+function loadYouTubeApi() {
+  document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api' }));
+}
+
+const isYouTube = () => state.playback?.kind === 'yt';
+
+function onYouTubeState(e) {
+  if (!isYouTube()) return;
+  const S = YT.PlayerState;
+  if (e.data === S.PLAYING) {
+    setPlaying(true);
+    const pb = state.playback;
+    // Simpan video yang berhasil diputar di urutan pertama
+    if (pb.i > 0 && state.current?.source === 'catalog') {
+      ytMap[keyOf(state.current)] = [pb.ids[pb.i], ...pb.ids.filter((_, j) => j !== pb.i)];
+      store.set('ytMap', ytMap);
+    }
+  } else if (e.data === S.PAUSED || e.data === S.CUED) {
+    setPlaying(false);
+  } else if (e.data === S.ENDED) {
+    setPlaying(false);
+    onEnded();
+  }
+}
+
+function onYouTubeError(e) {
+  const pb = state.playback;
+  if (pb?.kind !== 'yt') return;
+  // 101/150 = pemilik video melarang diputar di luar YouTube -> coba kandidat lain
+  if (pb.i < pb.ids.length - 1) {
+    pb.i++;
+    ytPlayer.loadVideoById(pb.ids[pb.i]);
+    return;
+  }
+  const t = state.current;
+  if (t?.preview) {
+    toast('Video tidak bisa diputar di sini, memutar preview 30 detik.');
+    state.playback = { kind: 'audio', src: t.preview, preview: true };
+    emit('playback');
+    startPlayback(true);
+    return;
+  }
+  toast(`Video tidak bisa diputar di sini (kode ${e.data}). Lanjut…`);
+  const token = playToken;
+  setTimeout(() => token === playToken && next(true), 1200);
+}
+
+audio.addEventListener('play', () => setPlaying(true));
+audio.addEventListener('pause', () => setPlaying(false));
+audio.addEventListener('ended', onEnded);
+audio.addEventListener('error', () => {
+  if (!audio.getAttribute('src')) return;
+  toast('Lagu gagal dimuat. Lanjut ke berikutnya…');
+  const token = playToken;
+  setTimeout(() => token === playToken && next(true), 1200);
+});
+
+function showYouTube(show) {
+  $('#yt-wrap').classList.toggle('hidden', !show);
+  document.body.classList.toggle('yt-on', show);
+  positionYouTube();
+}
+
+// Di layar "Sedang Diputar", video YouTube ditempatkan di posisi sampul (tetap terlihat sesuai aturan YouTube)
+function positionYouTube() {
+  const wrap = $('#yt-wrap');
+  const slot = $('#np-art-slot');
+  if (npOpen && isYouTube() && slot) {
+    const r = slot.getBoundingClientRect();
+    Object.assign(wrap.style, {
+      left: `${r.left}px`, top: `${r.top}px`, width: `${Math.max(200, r.width)}px`,
+      height: `${Math.max(200, r.height)}px`, right: 'auto', bottom: 'auto',
+    });
+    wrap.classList.add('in-np');
+  } else {
+    wrap.removeAttribute('style');
+    wrap.classList.remove('in-np');
+  }
+}
+
+function stopAll() {
+  if (audio.getAttribute('src')) {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  if (ytReady) {
+    try { ytPlayer.stopVideo(); } catch { /* player belum siap */ }
+  }
+}
+
+async function resolvePlayback(t) {
+  if (t.source === 'youtube') return { kind: 'yt', ids: [t.id], i: 0 };
+  if (t.source !== 'catalog') return { kind: 'audio', src: t.src };
+  if (state.keys.youtube) {
+    try {
+      const ids = await findOnYouTube(t);
+      if (ids.length) return { kind: 'yt', ids, i: 0 };
+    } catch (err) {
+      toast(`${err.message} Memutar preview 30 detik.`);
+    }
+  } else if (!previewNoticeShown) {
+    previewNoticeShown = true;
+    toast('Tanpa API key YouTube, lagu hanya diputar preview 30 detik.');
+  }
+  if (t.preview) return { kind: 'audio', src: t.preview, preview: true };
+  throw new Error('Lagu ini tidak tersedia untuk diputar.');
+}
+
+function saveQueueState() {
+  store.set('queue', state.queue);
+  store.set('index', state.index);
+  store.set('context', state.context);
+  store.set('userQueue', state.userQueue);
+  store.set('current', state.current);
+  store.set('fromUserQueue', state.fromUserQueue);
+}
+
+function addHistory(t) {
+  state.history = [t, ...state.history.filter((h) => keyOf(h) !== keyOf(t))].slice(0, 30);
+  store.set('history', state.history);
+}
+
+/* ---------- Memutar ---------- */
+
+// Putar daftar lagu sebagai "konteks" (playlist, album, artis, hasil cari, dll.)
+function playContext(tracks, i = 0, context = null) {
+  if (!tracks?.length) return;
+  state.queue = tracks.slice();
+  state.context = context;
+  pushRecentContext(context);
+  playIndex(i);
+}
+
+function playIndex(i, autoplay = true) {
+  const t = state.queue[i];
+  if (!t) return;
+  state.index = i;
+  state.fromUserQueue = false;
+  playTrack(t, autoplay);
+}
+
+async function playTrack(t, autoplay = true) {
+  const token = ++playToken;
+  state.current = t;
+  state.loaded = true;
+  state.playback = null;
+  state.resolving = true;
+  stopAll();
+  setPlaying(false);
+  startListen(t);
+  saveQueueState();
+  addHistory(t);
+  emit('track', t);
+
+  let pb;
+  try {
+    pb = await resolvePlayback(t);
+  } catch (err) {
+    if (token !== playToken) return;
+    state.resolving = false;
+    toast(err.message);
+    setTimeout(() => token === playToken && next(true), 1500);
+    return;
+  }
+  if (token !== playToken) return;
+  state.resolving = false;
+  state.playback = pb;
+  emit('playback');
+  startPlayback(autoplay);
+}
+
+function startPlayback(autoplay) {
+  const pb = state.playback;
+  if (pb.kind === 'yt') {
+    showYouTube(true);
+    const id = pb.ids[pb.i];
+    if (!ytReady) pendingYT = { id, autoplay };
+    else if (autoplay) ytPlayer.loadVideoById(id);
+    else ytPlayer.cueVideoById(id);
+  } else {
+    showYouTube(false);
+    audio.src = pb.src;
+    if (autoplay) {
+      audio.play().catch((err) => {
+        if (err.name !== 'AbortError') toast(`Gagal memutar: ${err.message}`);
+      });
+    }
+  }
+}
+
+function togglePlay() {
+  if (state.resolving) return;
+  if (!state.current) {
+    if (state.queue.length) playIndex(Math.max(0, state.index));
+    else if (state.userQueue.length) next();
+    return;
+  }
+  if (!state.loaded || !state.playback) return playTrack(state.current);
+  if (isYouTube()) {
+    if (!ytReady) return;
+    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+    else ytPlayer.playVideo();
+  } else if (audio.paused) {
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+}
+
+function pausePlayback() {
+  if (isYouTube()) { if (ytReady) ytPlayer.pauseVideo(); }
+  else audio.pause();
+}
+
+function next(auto = false) {
+  if (state.userQueue.length) {
+    const t = state.userQueue.shift();
+    state.fromUserQueue = true;
+    emit('queue');
+    return playTrack(t);
+  }
+  const n = state.queue.length;
+  if (!n) return;
+  if (state.shuffle && n > 1) {
+    let i;
+    do { i = Math.floor(Math.random() * n); } while (i === state.index);
+    return playIndex(i);
+  }
+  const i = state.index + 1;
+  if (i < n) return playIndex(i);
+  if (state.repeat === 'all') return playIndex(0);
+  if (state.autoplay) return radio();
+  if (!auto) return playIndex(0);
+  setPlaying(false);
+}
+
+function prev() {
+  if (getTime() > 3) return seek(0);
+  if (state.fromUserQueue) {
+    if (state.queue[state.index]) return playIndex(state.index);
+    return seek(0);
+  }
+  if (!state.queue.length) return;
+  const i = state.index - 1;
+  playIndex(i < 0 ? (state.repeat === 'all' ? state.queue.length - 1 : 0) : i);
+}
+
+function onEnded() {
+  if (state.sleep?.eot) {
+    state.sleep = null;
+    updateSleepUI();
+    setPlaying(false);
+    toast('Timer tidur: musik dihentikan');
+    return;
+  }
+  if (state.repeat === 'one') {
+    seek(0);
+    if (isYouTube()) ytPlayer.playVideo();
+    else audio.play().catch(() => {});
+  } else {
+    next(true);
+  }
+}
+
+/* ---------- Antrian manual ---------- */
+
+function addToQueue(t) {
+  state.userQueue.push(t);
+  saveQueueState();
+  emit('queue');
+  if (!state.current) return next();
+  toast('Ditambahkan ke antrian');
+}
+
+function playNext(t) {
+  state.userQueue.unshift(t);
+  saveQueueState();
+  emit('queue');
+  if (!state.current) return next();
+  toast('Akan diputar berikutnya');
+}
+
+function removeQueueItem(which, i) {
+  if (which === 'user') {
+    state.userQueue.splice(i, 1);
+  } else {
+    if (i === state.index && !state.fromUserQueue) return;
+    state.queue.splice(i, 1);
+    if (i < state.index) state.index--;
+  }
+  saveQueueState();
+  emit('queue');
+}
+
+function moveQueueItem(which, from, to) {
+  const list = which === 'user' ? state.userQueue : state.queue;
+  const cur = state.queue[state.index];
+  const [t] = list.splice(from, 1);
+  list.splice(to, 0, t);
+  if (which !== 'user') state.index = state.queue.indexOf(cur);
+  saveQueueState();
+  emit('queue');
+}
+
+function clearUserQueue() {
+  state.userQueue = [];
+  saveQueueState();
+  emit('queue');
+}
+
+function playFromUserQueue(i) {
+  const t = state.userQueue[i];
+  state.userQueue.splice(0, i + 1);
+  state.fromUserQueue = true;
+  emit('queue');
+  playTrack(t);
+}
+
+/* ---------- Radio & putar otomatis ---------- */
+
+async function similarPool(seed) {
+  let pool = [];
+  if (seed.source === 'catalog' && seed.artistId) pool = await artistSongs(seed.artistId).catch(() => []);
+  else if (seed.source === 'catalog' || seed.source === 'youtube') pool = await searchCatalog(mainArtist(seed.artist) || seed.title).catch(() => []);
+  else if (seed.source === 'audius') pool = await trendingAudius().catch(() => []);
+  else if (seed.source === 'jamendo') pool = await searchJamendo('').catch(() => []);
+  const top = await chart('id').catch(() => []);
+  return { pool, top };
+}
+
+// Saat antrian habis: lanjutkan dengan lagu dari artis yang sama + lagu populer.
+async function radio() {
+  const seed = state.current;
+  if (!seed) return;
+  const token = playToken;
+  try {
+    const { pool, top } = await similarPool(seed);
+    const have = new Set(state.queue.map(keyOf));
+    const fresh = [
+      ...shuffled(pool.filter((t) => !have.has(keyOf(t)))).slice(0, 6),
+      ...shuffled(top.filter((t) => !have.has(keyOf(t)))).slice(0, 4),
+    ];
+    if (token !== playToken) return;
+    if (!fresh.length) return setPlaying(false);
+    state.queue.push(...shuffled(fresh));
+    toast('Antrian habis — memutar lagu serupa');
+    playIndex(state.index + 1);
+  } catch {
+    setPlaying(false);
+  }
+}
+
+async function startRadio(t) {
+  toast(`Menyiapkan radio "${t.title}"…`);
+  const { pool, top } = await similarPool(t);
+  const k = keyOf(t);
+  const tracks = [t, ...shuffled([
+    ...shuffled(pool.filter((x) => keyOf(x) !== k)).slice(0, 20),
+    ...shuffled(top.filter((x) => keyOf(x) !== k)).slice(0, 10),
+  ])];
+  playContext(tracks, 0, { type: 'radio', id: k, name: `Radio ${t.title}` });
+}
+
+/* ---------- Posisi, volume ---------- */
+
+function getTime() {
+  if (isYouTube()) return ytReady ? ytPlayer.getCurrentTime() || 0 : 0;
+  return audio.currentTime || 0;
+}
+
+function getDuration() {
+  if (isYouTube()) return ytReady ? ytPlayer.getDuration() || 0 : 0;
+  if (Number.isFinite(audio.duration)) return audio.duration;
+  return state.playback?.preview ? 30 : state.current?.duration || 0;
+}
+
+function seek(sec) {
+  if (isYouTube()) {
+    if (ytReady) ytPlayer.seekTo(sec, true);
+  } else if (audio.getAttribute('src')) {
+    audio.currentTime = sec;
+  }
+}
+
+function setVolume(v) {
+  state.volume = v;
+  audio.volume = v / 100;
+  if (ytReady) ytPlayer.setVolume(v);
+  store.set('volume', v);
+  if (state.muted && v > 0) toggleMute();
+  updateVolumeUI();
+}
+
+function toggleMute() {
+  state.muted = !state.muted;
+  audio.muted = state.muted;
+  if (ytReady) (state.muted ? ytPlayer.mute() : ytPlayer.unMute());
+  updateVolumeUI();
+}
+
+function updateVolumeUI() {
+  const b = $('[data-act=mute]');
+  if (b) b.textContent = state.muted || state.volume === 0 ? '🔇' : state.volume < 50 ? '🔉' : '🔊';
+}
+
+/* ---------- Timer tidur ---------- */
+
+function setSleep(v) {
+  if (v == null) {
+    state.sleep = null;
+    toast('Timer tidur dimatikan');
+  } else if (v === 'eot') {
+    state.sleep = { eot: true };
+    toast('Musik akan berhenti di akhir lagu ini');
+  } else {
+    state.sleep = { at: Date.now() + v * 60e3 };
+    toast(`Musik akan berhenti dalam ${v} menit`);
+  }
+  updateSleepUI();
+}
+
+function openSleepMenu(anchor) {
+  openMenu([
+    ...[5, 10, 15, 30, 45, 60].map((m) => ({ icon: '🌙', label: `${m} menit`, action: () => setSleep(m) })),
+    { icon: '⏹', label: 'Akhir lagu ini', action: () => setSleep('eot') },
+    state.sleep ? { sep: true } : null,
+    state.sleep ? { icon: '✕', label: 'Matikan timer', action: () => setSleep(null) } : null,
+  ], anchor, { label: 'Timer tidur', title: 'Timer tidur' });
+}
+
+function updateSleepUI() {
+  for (const b of $$('[data-act=sleep]')) {
+    b.classList.toggle('on', !!state.sleep);
+    b.title = !state.sleep ? 'Timer tidur'
+      : state.sleep.eot ? 'Timer tidur: akhir lagu'
+        : `Timer tidur: ${Math.ceil((state.sleep.at - Date.now()) / 60e3)} menit lagi`;
+  }
+}
+
+function checkSleep() {
+  if (state.sleep?.at && Date.now() >= state.sleep.at) {
+    state.sleep = null;
+    pausePlayback();
+    updateSleepUI();
+    toast('Timer tidur: musik dihentikan');
+  }
+}
+
+/* ---------- Status UI pemutar ---------- */
+
+function setPlaying(playing) {
+  state.isPlaying = playing;
+  for (const b of $$('[data-act=play]')) {
+    b.textContent = playing ? '⏸' : '▶';
+    b.setAttribute('aria-label', playing ? 'Jeda' : 'Putar');
+    b.title = playing ? 'Jeda' : 'Putar';
+  }
+  for (const b of $$('[data-ctx-play]')) {
+    const p = playing && isCtxPlaying(b.dataset.ctxPlay);
+    b.textContent = p ? '⏸' : '▶';
+  }
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+}
+
+function updateModeButtons() {
+  for (const b of $$('[data-act=shuffle]')) b.classList.toggle('on', state.shuffle);
+  for (const rep of $$('[data-act=repeat]')) {
+    rep.classList.toggle('on', state.repeat !== 'off');
+    rep.textContent = state.repeat === 'one' ? '🔂' : '🔁';
+    rep.title = { off: 'Ulangi: mati', all: 'Ulangi: semua', one: 'Ulangi: satu lagu' }[state.repeat];
+  }
+}
+
+function toggleShuffle() {
+  state.shuffle = !state.shuffle;
+  store.set('shuffle', state.shuffle);
+  updateModeButtons();
+  toast(state.shuffle ? 'Putar acak aktif' : 'Putar acak mati');
+}
+
+function cycleRepeat() {
+  state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat];
+  store.set('repeat', state.repeat);
+  updateModeButtons();
+}
+
+function updateMediaSession() {
+  if (!('mediaSession' in navigator) || !state.current) return;
+  const t = state.current;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: t.title,
+    artist: t.artist,
+    album: t.album || SOURCE_LABEL[t.source],
+    artwork: t.artwork ? [{ src: t.artwork, sizes: '600x600' }] : [],
+  });
+}
+
+const seeking = new Set();
+let tickCount = 0;
+function tick() {
+  trackListening();
+  checkSleep();
+  if (++tickCount % 60 === 0) { flushPlays(); updateSleepUI(); }
+  const dur = getDuration();
+  const cur = getTime();
+  for (const s of $$('.seek-input')) {
+    if (!seeking.has(s)) s.value = dur ? Math.round((cur / dur) * 1000) : 0;
+  }
+  const shown = seeking.size ? ([...seeking][0].value / 1000) * dur : cur;
+  for (const n of $$('.time-cur')) n.textContent = fmt(shown);
+  for (const n of $$('.time-dur')) n.textContent = fmt(dur);
+  const bar = $('#mini-progress');
+  if (bar) bar.style.width = dur ? `${(cur / dur) * 100}%` : '0';
+  syncLyrics(cur);
+}

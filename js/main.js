@@ -1,0 +1,380 @@
+'use strict';
+/* Inisialisasi: pencarian + saran, bar pemutar, pengaturan, pintasan keyboard */
+
+/* ---------- Kotak pencarian + saran (autocomplete) ---------- */
+
+const input = () => $('#search-input');
+let suggestItems = [];
+let suggestActive = -1;
+let suggestToken = 0;
+
+function addRecent(q) {
+  q = q.trim();
+  if (!q || parseYouTubeId(q)) return;
+  state.recent = [q, ...state.recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+  store.set('recent', state.recent);
+}
+
+async function updateSuggest() {
+  const q = input().value.trim();
+  const token = ++suggestToken;
+  let items = [];
+  if (!q) {
+    items = state.recent.map((r) => ({ type: 'recent', q: r }));
+  } else if (parseYouTubeId(q)) {
+    items = [{ type: 'ytlink', q }];
+  } else {
+    items = [{ type: 'search', q }];
+    if (q.length >= 2) {
+      const songs = await searchCatalog(q).catch(() => []);
+      if (token !== suggestToken) return;
+      items.push(...artistsFrom(songs).slice(0, 3).map((a) => ({ type: 'artist', artist: a })));
+      items.push(...songs.slice(0, 6).map((t, i) => ({ type: 'song', track: t, list: songs, i })));
+    }
+  }
+  suggestItems = items;
+  suggestActive = -1;
+  renderSuggest();
+}
+
+function renderSuggest() {
+  const box = $('#suggest');
+  box.replaceChildren();
+  if (!suggestItems.length || document.activeElement !== input()) {
+    box.hidden = true;
+    return;
+  }
+  let lastType = '';
+  suggestItems.forEach((it, i) => {
+    const label = { recent: 'Pencarian terakhir', artist: 'Artis', song: 'Lagu' }[it.type];
+    if (label && label !== lastType) box.append(el('li', { class: 'suggest-label', role: 'presentation', text: label }));
+    lastType = label || lastType;
+    let parts;
+    if (it.type === 'recent') {
+      parts = [el('span', { class: 'sug-icon', text: '🕘' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: it.q })),
+        el('button', {
+          type: 'button', class: 'icon x', title: 'Hapus', 'aria-label': 'Hapus dari riwayat',
+          onclick: (e) => {
+            e.stopPropagation();
+            state.recent = state.recent.filter((r) => r !== it.q);
+            store.set('recent', state.recent);
+            updateSuggest();
+          },
+        }, '✕')];
+    } else if (it.type === 'search') {
+      parts = [el('span', { class: 'sug-icon', text: '🔍' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: it.q }))];
+    } else if (it.type === 'ytlink') {
+      parts = [el('span', { class: 'sug-icon', text: '▶' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: 'Putar link YouTube ini' }))];
+    } else if (it.type === 'artist') {
+      parts = [img(it.artist.artwork, 'art round'), el('div', { class: 'meta' },
+        el('div', { class: 'title', text: it.artist.name }), el('div', { class: 'artist', text: 'Artis' }))];
+    } else {
+      parts = [img(it.track.artwork), el('div', { class: 'meta' },
+        el('div', { class: 'title', text: it.track.title }), el('div', { class: 'artist', text: `Lagu · ${it.track.artist}` }))];
+    }
+    box.append(el('li', {
+      class: `sug${i === suggestActive ? ' active' : ''}`, role: 'option', id: `sug-${i}`,
+      'aria-selected': String(i === suggestActive), onclick: () => chooseSuggest(i),
+    }, parts));
+  });
+  box.hidden = false;
+  input().setAttribute('aria-activedescendant', suggestActive >= 0 ? `sug-${suggestActive}` : '');
+}
+
+function closeSuggest() {
+  suggestToken++;
+  $('#suggest').hidden = true;
+  suggestActive = -1;
+}
+
+function chooseSuggest(i) {
+  const it = suggestItems[i];
+  if (!it) return;
+  const q = input().value.trim();
+  closeSuggest();
+  if (it.type === 'recent') {
+    input().value = it.q;
+    commitSearch(it.q);
+  } else if (it.type === 'search' || it.type === 'ytlink') {
+    commitSearch(it.q);
+  } else if (it.type === 'artist') {
+    addRecent(q);
+    navigate(`/artist/${it.artist.id}`);
+  } else if (it.type === 'song') {
+    addRecent(q);
+    playContext(it.list, it.i, CTX.search(q));
+  }
+  input().blur();
+}
+
+function goSearch(q) {
+  const f = state.filter !== 'all' && q ? `&f=${state.filter}` : '';
+  const path = q ? `/search?q=${encodeURIComponent(q)}${f}` : '/search';
+  if (state.route.path === '/search') {
+    if (state.route.full !== path) navigate(path, { replace: true });
+  } else {
+    navigate(path);
+  }
+}
+
+const liveSearch = debounce(() => {
+  const q = input().value.trim();
+  if (parseYouTubeId(q)) return;
+  if (q.length >= 2) goSearch(q);
+  else if (!q && state.route.path === '/search') goSearch('');
+}, 350);
+
+async function commitSearch(raw) {
+  liveSearch.cancel();
+  const q = raw.trim();
+  const ytId = parseYouTubeId(q);
+  if (ytId) {
+    input().value = '';
+    toast('Memuat link YouTube…');
+    const track = await youtubeFromId(ytId);
+    playContext([track], 0, CTX.section('Link YouTube'));
+    toast(`Memutar: ${track.title}`);
+    return;
+  }
+  addRecent(q);
+  if (state.filter === 'youtube') state.ytQuery = q;
+  goSearch(q);
+}
+
+function submitSearch() {
+  if (suggestActive >= 0) return chooseSuggest(suggestActive);
+  closeSuggest();
+  commitSearch(input().value);
+  input().blur();
+}
+
+// Isi kotak pencarian mengikuti URL (mis. saat tombol Kembali ditekan)
+function syncSearchInput() {
+  const inp = input();
+  if (state.route.path === '/search') {
+    const q = state.route.params.get('q') || '';
+    if (document.activeElement !== inp && inp.value.trim() !== q) inp.value = q;
+  } else if (document.activeElement !== inp) {
+    inp.value = '';
+  }
+}
+
+const updateSuggestDebounced = debounce(updateSuggest, 350);
+
+function setupSearch() {
+  const inp = input();
+  inp.addEventListener('input', () => { liveSearch(); updateSuggestDebounced(); });
+  inp.addEventListener('focus', () => {
+    updateSuggest();
+    if (isMobile() && state.route.path !== '/search') navigate('/search');
+  });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) closeSuggest(); }, 150));
+  inp.addEventListener('keydown', (e) => {
+    const n = suggestItems.length;
+    if (e.key === 'ArrowDown' && n) {
+      e.preventDefault();
+      suggestActive = (suggestActive + 1) % n;
+      renderSuggest();
+    } else if (e.key === 'ArrowUp' && n) {
+      e.preventDefault();
+      suggestActive = (suggestActive - 1 + n) % n;
+      renderSuggest();
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); // Chrome menghapus isi input[type=search] saat Esc
+      closeSuggest();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      submitSearch();
+    }
+  });
+  $('#search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitSearch();
+  });
+  // Cegah blur saat klik saran
+  $('#suggest').addEventListener('pointerdown', (e) => e.preventDefault());
+}
+
+/* ---------- Bar pemutar & navigasi ---------- */
+
+function updateNowPlaying() {
+  const t = state.current;
+  $('#bar-art').src = t?.artwork || PLACEHOLDER_ART;
+  $('#bar-title').textContent = t ? t.title : 'Belum ada lagu';
+  const sub = $('#bar-artist');
+  if (t) {
+    const via = playbackLabel();
+    sub.replaceChildren(artistLink(t), via ? el('span', { class: 'via', text: ` · ${via}` }) : null);
+  } else {
+    sub.textContent = 'Ketik judul lagu untuk mulai';
+  }
+  for (const b of $$('[data-act=like]')) {
+    b.classList.toggle('on', !!t && isLiked(t));
+    b.disabled = !t;
+  }
+  document.body.classList.toggle('has-track', !!t);
+  document.title = t ? `${t.title} • ${APP_NAME}` : APP_NAME;
+  if (npOpen) {
+    $('#np-source').textContent = playbackLabel();
+    $('#np-big-like').classList.toggle('on', !!t && isLiked(t));
+  }
+}
+
+function updateNavActive() {
+  const p = state.route.path;
+  const section = p === '/' ? 'home' : p === '/search' || p.startsWith('/genre') || p.startsWith('/chart') ? 'search'
+    : p === '/library' ? 'library' : '';
+  for (const a of $$('[data-nav]')) a.classList.toggle('active', a.dataset.nav === section);
+  for (const b of $$('[data-act=lyrics]')) b.classList.toggle('on', p === '/lyrics');
+  for (const b of $$('[data-act=queue]')) b.classList.toggle('on', p === '/queue');
+}
+
+function toggleRoute(path) {
+  if (state.route.path === path) history.back();
+  else closeNowPlaying(path);
+}
+
+const ACTIONS = {
+  play: () => togglePlay(),
+  next: () => next(false),
+  prev: () => prev(),
+  shuffle: () => toggleShuffle(),
+  repeat: () => cycleRepeat(),
+  like: () => state.current && toggleLike(state.current),
+  lyrics: () => toggleRoute('/lyrics'),
+  'np-lyrics': () => $('#np-lyrics').scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  queue: () => toggleRoute('/queue'),
+  sleep: (e, b) => openSleepMenu(b),
+  share: () => state.current && shareTrack(state.current),
+  mute: () => toggleMute(),
+  'np-open': () => openNowPlaying(),
+  'np-close': () => closeNowPlaying(),
+  'np-more': (e, b) => state.current && openTrackMenu(state.current, b, {}),
+  settings: () => openSettings(),
+  'new-playlist': () => createPlaylist(),
+  back: () => history.back(),
+  forward: () => history.forward(),
+};
+
+function openSettings() {
+  $('#key-youtube').value = state.keys.youtube;
+  $('#key-jamendo').value = state.keys.jamendo;
+  $('#opt-autoplay').checked = state.autoplay;
+  $('#settings').showModal();
+}
+
+/* ---------- Inisialisasi ---------- */
+
+function init() {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    e.stopPropagation();
+    ACTIONS[b.dataset.act]?.(e, b);
+  });
+
+  $('#menu-layer').addEventListener('click', (e) => { if (e.target.id === 'menu-layer') closeMenu(); });
+  $('#menu-layer').addEventListener('contextmenu', (e) => { e.preventDefault(); closeMenu(); });
+
+  $('#settings').addEventListener('close', () => {
+    if ($('#settings').returnValue !== 'save') return;
+    state.keys.youtube = $('#key-youtube').value.trim();
+    state.keys.jamendo = $('#key-jamendo').value.trim();
+    state.autoplay = $('#opt-autoplay').checked;
+    store.set('ytKey', state.keys.youtube);
+    store.set('jamendoId', state.keys.jamendo);
+    store.set('autoplay', state.autoplay);
+    for (const k of [...cache.keys()]) if (k.startsWith('jamendo|') || k.startsWith('yt|')) cache.delete(k);
+    toast('Pengaturan disimpan');
+    renderRoute({ keepScroll: true });
+  });
+
+  setupSearch();
+
+  for (const s of $$('.seek-input')) {
+    s.addEventListener('input', () => { seeking.add(s); tick(); });
+    s.addEventListener('change', () => {
+      seek((s.value / 1000) * getDuration());
+      seeking.delete(s);
+    });
+  }
+  const volEl = $('#volume');
+  volEl.value = state.volume;
+  volEl.addEventListener('input', () => setVolume(Number(volEl.value)));
+  setVolume(state.volume);
+
+  // Mini-player di HP: ketuk untuk membuka layar Sedang Diputar
+  $('.now').addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    if (isMobile() || e.target.closest('#bar-art')) openNowPlaying();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, dialog')) return;
+    if (e.key === 'Escape') {
+      if (!$('#menu-layer').hidden) closeMenu();
+      else if (npOpen) closeNowPlaying();
+    } else if (e.key === '/') {
+      e.preventDefault();
+      input().focus();
+    } else if (e.code === 'Space' && !e.target.closest('button, a, [tabindex]')) {
+      e.preventDefault();
+      togglePlay();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowRight') {
+      e.preventDefault();
+      next(false);
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      prev();
+    }
+  });
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => !state.isPlaying && togglePlay());
+    navigator.mediaSession.setActionHandler('pause', () => state.isPlaying && togglePlay());
+    navigator.mediaSession.setActionHandler('previoustrack', prev);
+    navigator.mediaSession.setActionHandler('nexttrack', () => next(false));
+  }
+
+  addEventListener('resize', positionYouTube);
+  $('.main').addEventListener('scroll', (e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 40), { passive: true });
+  $('#np').addEventListener('scroll', positionYouTube, { passive: true });
+  addEventListener('hashchange', () => renderRoute());
+  addEventListener('pagehide', flushPlays);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlays(); });
+
+  on('track', () => {
+    updateNowPlaying();
+    refreshHighlights();
+    updateMediaSession();
+    renderNowPlaying();
+    refreshLyricViews();
+    if (routeName() === 'queue') renderRoute({ keepScroll: true });
+    if (routeName() === 'lyrics') setPageColor($('#page'), dominantColor(state.current?.artwork));
+  });
+  on('playback', () => {
+    updateNowPlaying();
+    positionYouTube();
+    refreshLyricViews();
+  });
+  on('queue', () => { if (routeName() === 'queue') renderRoute({ keepScroll: true }); });
+  on('library', () => {
+    renderSidebarLibrary();
+    updateNowPlaying();
+    if (['playlist', 'liked', 'library'].includes(routeName())) renderRoute({ keepScroll: true });
+    else refreshHighlights();
+  });
+
+  // Pulihkan antrian terakhir (tanpa autoplay)
+  if (!state.current && state.queue[state.index]) state.current = state.queue[state.index];
+  updateNowPlaying();
+  updateModeButtons();
+  updateSleepUI();
+  renderSidebarLibrary();
+  renderRoute();
+
+  loadYouTubeApi();
+  setInterval(tick, 250);
+}
+
+init();

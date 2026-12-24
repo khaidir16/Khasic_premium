@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MusikKu</title>
   <meta name="theme-color" content="#121212">
   <link rel="stylesheet" href="css/style.css">
@@ -10,53 +10,38 @@
 <body>
   <div class="app">
     <aside class="sidebar">
-      <div class="logo">🎵 MusikKu</div>
-      <nav class="nav-list">
-        <button class="nav active" data-view="browse">🏠 <span>Beranda</span></button>
-        <button class="nav" data-view="favorites">♥ <span>Favorit</span></button>
-        <button class="nav" data-view="queue">☰ <span>Antrian</span></button>
-        <button class="nav" id="btn-settings">⚙ <span>Pengaturan</span></button>
+      <nav class="side-box">
+        <div class="logo">🎵 MusikKu</div>
+        <a class="nav" href="#/" data-nav="home">🏠 <span>Beranda</span></a>
+        <a class="nav" href="#/search" data-nav="search">🔍 <span>Cari</span></a>
       </nav>
-      <p class="note">
-        Lagu diputar lewat player resmi YouTube (bukan diunduh). Data lagu dari katalog iTunes,
-        plus musik gratis dari Audius &amp; Jamendo.
-      </p>
+      <section class="side-box side-lib">
+        <div class="side-lib-head">
+          <a class="nav" href="#/library" data-nav="library">📚 <span>Koleksi Kamu</span></a>
+          <button class="icon" data-act="new-playlist" title="Buat playlist" aria-label="Buat playlist">＋</button>
+        </div>
+        <div id="side-library" class="side-library"></div>
+        <div class="side-foot">
+          <a class="nav small" href="#/stats">📊 <span>Statistik</span></a>
+          <button class="nav small" data-act="settings">⚙ <span>Pengaturan</span></button>
+        </div>
+      </section>
     </aside>
 
-    <main class="content">
-      <div class="topbar">
+    <main class="main">
+      <header class="topbar">
+        <div class="history-btns">
+          <button class="round-btn" data-act="back" title="Kembali" aria-label="Kembali">‹</button>
+          <button class="round-btn" data-act="forward" title="Maju" aria-label="Maju">›</button>
+        </div>
         <form id="search-form" class="search" autocomplete="off" role="search">
           <span class="search-icon" aria-hidden="true">🔍</span>
           <input id="search-input" type="search" placeholder="Apa yang ingin kamu dengarkan?"
                  aria-label="Cari lagu atau artis" aria-autocomplete="list" aria-controls="suggest">
           <ul id="suggest" class="suggest" role="listbox" hidden></ul>
         </form>
-      </div>
-
-      <section id="view-browse" class="view active">
-        <div class="tabs" id="filter-tabs" hidden>
-          <button class="tab active" data-filter="all">Semua</button>
-          <button class="tab" data-filter="songs">Lagu</button>
-          <button class="tab" data-filter="artists">Artis</button>
-          <button class="tab" data-filter="audius">Audius</button>
-          <button class="tab" data-filter="jamendo">Jamendo</button>
-          <button class="tab" data-filter="youtube">YouTube</button>
-        </div>
-        <div id="browse"></div>
-      </section>
-
-      <section id="view-favorites" class="view">
-        <h2>Favorit</h2>
-        <div id="fav-list"></div>
-      </section>
-
-      <section id="view-queue" class="view">
-        <div class="view-head">
-          <h2>Antrian</h2>
-          <button id="btn-clear-queue" class="ghost">Kosongkan</button>
-        </div>
-        <div id="queue-list"></div>
-      </section>
+      </header>
+      <div id="page" class="page"></div>
     </main>
   </div>
 
@@ -65,31 +50,88 @@
 
   <footer class="player">
     <div class="now">
-      <img id="np-art" class="art" alt="">
+      <img id="bar-art" class="art" alt="" title="Buka layar Sedang Diputar">
       <div class="meta">
-        <div id="np-title" class="title">Belum ada lagu</div>
-        <div id="np-artist" class="artist">Ketik judul lagu untuk mulai</div>
+        <div id="bar-title" class="title">Belum ada lagu</div>
+        <div id="bar-artist" class="artist">Ketik judul lagu untuk mulai</div>
       </div>
-      <button id="np-fav" class="icon fav" title="Favorit" aria-label="Favorit">♥</button>
+      <button class="icon fav" data-act="like" title="Simpan ke Lagu yang Disukai" aria-label="Suka">♥</button>
+      <button class="play mini-play" data-act="play" aria-label="Putar">▶</button>
     </div>
     <div class="controls">
       <div class="buttons">
-        <button id="btn-shuffle" class="icon" title="Acak" aria-label="Acak">🔀</button>
-        <button id="btn-prev" class="icon" title="Sebelumnya" aria-label="Sebelumnya">⏮</button>
-        <button id="btn-play" class="play" title="Putar" aria-label="Putar">▶</button>
-        <button id="btn-next" class="icon" title="Berikutnya" aria-label="Berikutnya">⏭</button>
-        <button id="btn-repeat" class="icon" title="Ulangi" aria-label="Ulangi">🔁</button>
+        <button class="icon" data-act="shuffle" title="Acak" aria-label="Acak">🔀</button>
+        <button class="icon" data-act="prev" title="Sebelumnya" aria-label="Sebelumnya">⏮</button>
+        <button class="play" data-act="play" title="Putar" aria-label="Putar">▶</button>
+        <button class="icon" data-act="next" title="Berikutnya" aria-label="Berikutnya">⏭</button>
+        <button class="icon" data-act="repeat" title="Ulangi" aria-label="Ulangi">🔁</button>
       </div>
       <div class="seek">
-        <span id="time-cur">0:00</span>
-        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
-        <span id="time-dur">0:00</span>
+        <span class="time-cur">0:00</span>
+        <input class="seek-input" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+        <span class="time-dur">0:00</span>
       </div>
     </div>
-    <div class="volume">
-      🔊 <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+    <div class="extras">
+      <button class="icon" data-act="lyrics" title="Lirik" aria-label="Lirik">🎤</button>
+      <button class="icon" data-act="queue" title="Antrian" aria-label="Antrian">☰</button>
+      <button class="icon" data-act="sleep" title="Timer tidur" aria-label="Timer tidur">🌙</button>
+      <button class="icon" data-act="mute" title="Bisukan" aria-label="Bisukan">🔊</button>
+      <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+      <button class="icon" data-act="np-open" title="Layar Sedang Diputar" aria-label="Layar Sedang Diputar">⤢</button>
     </div>
+    <div class="mini-progress"><div id="mini-progress"></div></div>
   </footer>
+
+  <nav class="bottom-nav">
+    <a href="#/" data-nav="home"><span>🏠</span>Beranda</a>
+    <a href="#/search" data-nav="search"><span>🔍</span>Cari</a>
+    <a href="#/library" data-nav="library"><span>📚</span>Koleksi</a>
+  </nav>
+
+  <div id="np" class="np" hidden>
+    <div class="np-inner">
+      <header class="np-head">
+        <button class="icon big" data-act="np-close" title="Tutup" aria-label="Tutup">⌄</button>
+        <div class="np-ctx"><small>DIPUTAR DARI</small><b id="np-ctx-name"></b></div>
+        <button class="icon big" data-act="np-more" title="Opsi lainnya" aria-label="Opsi lainnya">⋯</button>
+      </header>
+      <div id="np-art-slot" class="np-art-slot"><img id="np-big-art" alt=""></div>
+      <div class="np-info">
+        <div class="meta">
+          <div id="np-big-title" class="title"></div>
+          <div id="np-big-artist" class="artist"></div>
+        </div>
+        <button id="np-big-like" class="icon fav big" data-act="like" aria-label="Suka">♥</button>
+      </div>
+      <div class="seek np-seek">
+        <input class="seek-input" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+        <div class="np-times"><span class="time-cur">0:00</span><span class="time-dur">0:00</span></div>
+      </div>
+      <div class="np-controls">
+        <button class="icon big" data-act="shuffle" aria-label="Acak">🔀</button>
+        <button class="icon big" data-act="prev" aria-label="Sebelumnya">⏮</button>
+        <button class="play big" data-act="play" aria-label="Putar">▶</button>
+        <button class="icon big" data-act="next" aria-label="Berikutnya">⏭</button>
+        <button class="icon big" data-act="repeat" aria-label="Ulangi">🔁</button>
+      </div>
+      <div class="np-extra">
+        <span id="np-source" class="muted small"></span>
+        <div>
+          <button class="icon" data-act="np-lyrics" title="Lirik" aria-label="Lirik">🎤</button>
+          <button class="icon" data-act="sleep" title="Timer tidur" aria-label="Timer tidur">🌙</button>
+          <button class="icon" data-act="share" title="Bagikan" aria-label="Bagikan">↗</button>
+          <button class="icon" data-act="queue" title="Antrian" aria-label="Antrian">☰</button>
+        </div>
+      </div>
+      <section id="np-lyrics" class="np-lyrics">
+        <h3>Lirik</h3>
+        <div id="np-lyrics-body" class="np-lyrics-body"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="menu-layer" class="menu-layer" hidden></div>
 
   <dialog id="settings">
     <form method="dialog">
@@ -109,7 +151,7 @@
         <input id="opt-autoplay" type="checkbox">
         Putar otomatis lagu serupa saat antrian habis
       </label>
-      <p class="muted">Semua pengaturan hanya disimpan di browser ini (localStorage).</p>
+      <p class="muted">Semua pengaturan hanya disimpan di perangkat ini.</p>
       <div class="dialog-actions">
         <button value="cancel" class="ghost">Batal</button>
         <button value="save" class="primary">Simpan</button>
@@ -117,8 +159,31 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-playlist">
+    <form method="dialog">
+      <h2>Edit detail</h2>
+      <label>Nama
+        <input id="pl-name" type="text" maxlength="100" autocomplete="off" required>
+      </label>
+      <label>Deskripsi
+        <textarea id="pl-desc" rows="3" maxlength="300" placeholder="Tambahkan deskripsi (opsional)"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost" formnovalidate>Batal</button>
+        <button value="save" class="primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/app.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/sources.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/nowplaying.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

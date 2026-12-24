@@ -1,29 +1,52 @@
 # MusikKu 🎵
 
-Pemutar musik gratis bergaya Spotify (HTML/CSS/JS murni, tanpa build).
-Cukup **ketik judul** → saran & hasil langsung muncul → klik → diputar.
+Pemutar musik gratis bergaya **Spotify** (HTML/CSS/JS murni, tanpa build).
+Ketik judul → saran & hasil langsung muncul → klik → diputar.
 
-## Cara kerja
+## Fitur
+
+**Cari & jelajahi**
+- Pencarian langsung saat mengetik + dropdown saran (artis & lagu), navigasi keyboard (↑ ↓ Enter Esc, `/`)
+- Hasil teratas, Lagu, Artis, Album, Audius, Jamendo, YouTube (tab filter), riwayat pencarian
+- Jelajahi: ubin Chart (Indonesia, AS, Inggris, Jepang) & 16 genre (Indo Pop, K-Pop, Rock, …)
+
+**Beranda**
+- Akses cepat (Lagu yang Disukai + yang terakhir diputar), **Daily Mix** (dibuat dari artis favoritmu, berganti tiap hari)
+- Artis favoritmu, Terakhir diputar, Mungkin kamu suka, Top lagu Indonesia, Album populer, Chart, Trending Audius
+
+**Koleksi Kamu**
+- **Playlist sendiri**: buat, edit nama & deskripsi, hapus, tambah/hapus lagu, **geser untuk ubah urutan** (mouse & sentuh),
+  cari lagu langsung di halaman playlist, rekomendasi lagu
+- **Lagu yang Disukai**, **ikuti artis**, **simpan album**; daftar koleksi di sidebar & tab Koleksi (filter Playlist/Artis/Album)
+
+**Halaman**
+- **Artis**: lagu populer (5/10), diskografi (Semua / Album / Single & EP), Ikuti, radio artis
+- **Album**: daftar lagu per nomor, durasi total, tanggal rilis, simpan, "Lainnya dari artis"
+- **Genre**, **Chart**, **Daily Mix**, **Statistik ala Wrapped** (menit mendengarkan, artis & lagu teratas, 4 minggu/6 bulan/semua)
+- Header dengan **warna dinamis** mengikuti sampul; semua nama artis/album bisa diklik
+
+**Pemutar**
+- **Menu ⋯ / klik kanan** per lagu: tambah ke playlist, simpan, putar berikutnya, tambah ke antrian, radio lagu, buka artis/album, bagikan
+- **Antrian ala Spotify**: "Berikutnya di antrian" (manual, diputar lebih dulu) dan "Berikutnya dari: …", ubah urutan, hapus, kosongkan
+- **Layar Sedang Diputar** layar penuh (warna dinamis, video YouTube di posisi sampul, lirik), dibuka dari mini-player
+- **Lirik berjalan** (tersinkron, baris aktif menyala, klik baris = lompat) dari LRCLIB
+- Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa, kontrol media lockscreen
+- Tombol **Kembali/Maju** (router berbasis URL; tombol back Android ikut berfungsi)
+
+**HP**: navigasi bawah (Beranda/Cari/Koleksi), mini-player, menu sebagai *bottom sheet*.
+
+## Sumber data
 
 | Bagian | Sumber | Butuh key? |
 |---|---|---|
-| Saran, hasil pencarian, artis, Top lagu Indonesia | Katalog **iTunes Search API** | Tidak |
-| Pemutaran lagu **penuh** | **YouTube IFrame Player resmi**; video dicocokkan otomatis via YouTube Data API v3 | Ya (gratis) |
+| Katalog lagu, artis, album, chart, genre | iTunes Search API & RSS | Tidak |
+| Pemutaran lagu **penuh** | **YouTube IFrame Player resmi** (video dicocokkan via YouTube Data API v3) | Ya (gratis) |
 | Tanpa key YouTube | Preview resmi 30 detik dari iTunes | Tidak |
-| Musik gratis lagu penuh | **Audius** | Tidak |
-| Musik Creative Commons | **Jamendo** | Ya (gratis, opsional) |
-| Tempel link YouTube | oEmbed + player resmi | Tidak |
+| Lirik tersinkron | LRCLIB | Tidak |
+| Musik gratis lagu penuh | Audius | Tidak |
+| Musik Creative Commons | Jamendo | Ya (gratis, opsional) |
 
-## Fitur
-- Pencarian langsung saat mengetik + dropdown saran (artis & lagu), navigasi keyboard (↑ ↓ Enter Esc, `/` untuk fokus)
-- Hasil teratas (lagu/artis), daftar lagu, artis, Audius, Jamendo; tab filter seperti Spotify
-- Halaman artis (Putar / Acak), riwayat pencarian
-- Beranda: Terakhir diputar, Mungkin kamu suka, Top lagu Indonesia, Trending Audius
-- Antrian, favorit, acak, ulangi (semua/satu), seek, volume, kontrol media lockscreen
-- Antrian habis → otomatis lanjut lagu serupa (bisa dimatikan di Pengaturan)
-- Hemat kuota: hasil pencocokan lagu→video YouTube disimpan, lagu yang sama tidak memakai kuota lagi
-- Video diblokir pemiliknya → coba video lain → jatuh ke preview 30 detik
-- Batas waktu jaringan & pesan jelas saat offline; responsif untuk HP
+Semua data pengguna (playlist, suka, statistik, pengaturan) disimpan di perangkat (localStorage).
 
 ## Menjalankan
 YouTube embed **tidak berjalan dari `file://`**, jadi jalankan lewat server lokal:
@@ -33,23 +56,29 @@ cd musikku
 python3 -m http.server 8000
 ```
 
-Buka <http://localhost:8000>, lalu isi key di menu **⚙ Pengaturan**.
+Buka <http://localhost:8000>, lalu isi key di **⚙ Pengaturan**.
 
 ## Mendapatkan API key
 1. **YouTube Data API v3**: [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com)
-   → aktifkan API → *Credentials* → *Create API key*. Batasi key dengan *HTTP referrer* ke domain website kamu.
-   Kuota gratis 10.000 unit/hari; mencocokkan 1 lagu baru = 100 unit (±100 lagu baru/hari).
-2. **Jamendo** (opsional): daftar di [devportal.jamendo.com](https://devportal.jamendo.com/) → buat aplikasi → salin *Client ID*.
+   → aktifkan API → *Credentials* → *Create API key*. Batasi key dengan *HTTP referrer* ke domain kamu.
+   Kuota gratis 10.000 unit/hari; mencocokkan 1 lagu baru = 100 unit (±100 lagu baru/hari, lagu yang sama tidak memakai kuota lagi).
+2. **Jamendo** (opsional): [devportal.jamendo.com](https://devportal.jamendo.com/) → buat aplikasi → salin *Client ID*.
 
-## Aturan penting (agar tidak melanggar ToS / hak cipta)
+## Aturan penting (ToS / hak cipta)
 - Jangan mengunduh/rip audio YouTube; selalu putar lewat player resmi.
-- Player YouTube harus tetap terlihat (min. 200×200 px), tidak boleh disembunyikan untuk "audio saja"
-  atau diputar di latar belakang.
-- iTunes Search API dibatasi ±20 permintaan/menit; aplikasi sudah memakai debounce & cache.
+- Player YouTube harus tetap terlihat (min. 200×200 px), tidak boleh disembunyikan atau diputar di latar belakang.
+- iTunes Search API dibatasi ±20 permintaan/menit; aplikasi memakai debounce & cache.
 
 ## Struktur
 ```
-index.html      tata letak halaman
-css/style.css   tampilan (tema gelap, responsif)
-js/app.js       katalog & sumber musik, pencarian + saran, antrian, mesin pemutar (audio HTML5 + YouTube IFrame)
+index.html         tata letak (sidebar, topbar, bar pemutar, navigasi bawah, layar Sedang Diputar, dialog)
+css/style.css      tampilan (tema gelap ala Spotify, responsif)
+js/core.js         utilitas, penyimpanan, state, warna dinamis
+js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
+js/library.js      Lagu yang Disukai, playlist, artis diikuti, album tersimpan, statistik
+js/ui.js           komponen: daftar lagu, kartu, header, menu ⋯, geser-urutkan, bagikan
+js/player.js       mesin pemutar (audio + YouTube), antrian, radio, timer tidur
+js/nowplaying.js   layar Sedang Diputar & lirik tersinkron
+js/pages.js        router & semua halaman
+js/main.js         pencarian + saran, bar pemutar, pengaturan, inisialisasi
 ```
