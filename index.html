@@ -245,6 +245,29 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-card">
+    <form method="dialog">
+      <h2>Bagikan sebagai gambar</h2>
+      <div class="card-body">
+        <canvas id="card-canvas" width="1080" height="1920" aria-label="Pratinjau kartu lagu"></canvas>
+        <div class="card-opts">
+          <div class="seg" role="radiogroup" aria-label="Latar">
+            <label><input type="radio" name="card-style" value="color" checked> Warna sampul</label>
+            <label><input type="radio" name="card-style" value="blur"> Buram</label>
+            <label><input type="radio" name="card-style" value="dark"> Gelap</label>
+          </div>
+          <b class="card-lyr-title">Pilih lirik (maks. 4 baris)</b>
+          <div id="card-lyrics" class="card-lyrics"></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost">Tutup</button>
+        <button type="button" id="card-download" class="ghost">Unduh</button>
+        <button type="button" id="card-share" class="primary">Bagikan</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-import">
     <form id="imp-form" method="dialog">
       <h2>Impor playlist</h2>
@@ -338,6 +361,7 @@
   <script src="js/nowplaying.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/wrapped.js"></script>
+  <script src="js/sharecard.js"></script>
   <script src="js/social.js"></script>
   <script src="js/jam.js"></script>
   <script src="js/push.js"></script>

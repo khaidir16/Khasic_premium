@@ -307,6 +307,7 @@ function openTrackMenu(t, anchor, opts = {}) {
     t.artistId ? { icon: '👤', label: 'Buka artis', action: () => closeNowPlaying(`/artist/${t.artistId}`) } : null,
     t.albumId ? { icon: '💿', label: 'Buka album', action: () => closeNowPlaying(`/album/${t.albumId}`) } : null,
     { icon: '↗', label: 'Bagikan', action: () => shareTrack(t) },
+    t.source !== 'radio' ? { icon: '🖼', label: 'Bagikan sebagai gambar (Story)', action: () => openShareCard(t) } : null,
     cloud.isAdmin && t.source === 'catalog' ? { sep: true } : null,
     cloud.isAdmin && t.source === 'catalog' ? { icon: '🔧', label: 'Perbaiki video YouTube (admin)', action: () => openFixDialog(t) } : null,
   ], anchor, { art: t.artwork, title: t.title, subtitle: t.artist });

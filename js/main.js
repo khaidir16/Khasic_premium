@@ -457,6 +457,7 @@ function init() {
 
   setupSearch();
   setupImport();
+  setupShareCard();
 
   for (const s of $$('.seek-input')) {
     s.addEventListener('input', () => { seeking.add(s); tick(); });
