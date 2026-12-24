@@ -42,7 +42,7 @@
       <section class="side-box side-lib">
         <div class="side-lib-head">
           <a class="nav" href="#/library" data-nav="library">📚 <span>Koleksi Kamu</span></a>
-          <button class="icon" data-act="new-playlist" title="Buat playlist" aria-label="Buat playlist">＋</button>
+          <button class="icon" data-act="new-playlist" title="Buat atau impor playlist" aria-label="Buat atau impor playlist">＋</button>
         </div>
         <div id="side-library" class="side-library"></div>
         <div class="side-foot">
@@ -245,6 +245,37 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-import">
+    <form id="imp-form" method="dialog">
+      <h2>Impor playlist</h2>
+      <div class="seg" role="radiogroup" aria-label="Sumber">
+        <label><input type="radio" name="imp-src" value="yt" checked> Link YouTube</label>
+        <label><input type="radio" name="imp-src" value="text"> Daftar judul</label>
+      </div>
+      <div id="imp-yt">
+        <label>Link playlist YouTube / YouTube Music
+          <input id="imp-link" type="text" inputmode="url" autocomplete="off" placeholder="https://youtube.com/playlist?list=…">
+        </label>
+        <small>Buka playlist di YouTube → Bagikan → Salin link. Playlist harus Publik atau Tidak publik. Maks. 200 lagu.</small>
+      </div>
+      <div id="imp-text" hidden>
+        <label>Daftar lagu (satu per baris)
+          <textarea id="imp-lines" rows="7" placeholder="Tulus - Hati-Hati di Jalan&#10;Hindia - Evaluasi&#10;Nadin Amizah - Bertaut"></textarea>
+        </label>
+        <small>Salin dari Spotify, Apple Music, atau catatan. Format bebas, mis. "Judul - Artis". Maks. 200 judul.</small>
+      </div>
+      <label>Nama playlist (opsional)
+        <input id="imp-name" type="text" maxlength="100" autocomplete="off" placeholder="Otomatis dari playlist YouTube">
+      </label>
+      <div id="imp-progress" class="imp-progress" hidden><div class="quota"><div class="quota-fill"></div></div><small></small></div>
+      <div id="imp-result" class="imp-result"></div>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" data-act="close-dialog">Tutup</button>
+        <button id="imp-go" type="submit" class="primary">Impor</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-playlist">
     <form method="dialog">
       <h2>Edit detail</h2>
@@ -311,6 +342,7 @@
   <script src="js/jam.js"></script>
   <script src="js/push.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/import.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/main.js"></script>
 </body>

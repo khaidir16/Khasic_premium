@@ -1188,3 +1188,11 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
 .accent-dot:hover { transform: scale(1.1); }
 .accent-dot.on { border-color: var(--text); }
 .accent-dot.auto { background: conic-gradient(#1ed760, #19b4c9, #7c5cff, #ff4f8b, #ff8a00, #1ed760); }
+
+/* Impor playlist */
+#dlg-import .seg { margin-top: 12px; }
+.imp-progress { margin-top: 16px; display: grid; gap: 6px; }
+.imp-result:not(:empty) { margin-top: 14px; display: grid; gap: 10px; }
+.imp-result .primary { justify-self: start; }
+.imp-error { color: #ff6b6b; margin: 0; }
+.imp-missing { margin: 0; padding-left: 20px; max-height: 160px; overflow-y: auto; color: var(--muted); font-size: 13px; }

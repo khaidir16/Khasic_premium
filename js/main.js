@@ -257,7 +257,7 @@ const ACTIONS = {
   'np-close': () => closeNowPlaying(),
   'np-more': (e, b) => state.current && openTrackMenu(state.current, b, {}),
   settings: () => openSettings(),
-  'new-playlist': () => createPlaylist(),
+  'new-playlist': (e, b) => newPlaylistMenu(b),
   back: () => history.back(),
   forward: () => history.forward(),
   account: () => closeNowPlaying('/me'),
@@ -456,6 +456,7 @@ function init() {
   });
 
   setupSearch();
+  setupImport();
 
   for (const s of $$('.seek-input')) {
     s.addEventListener('input', () => { seeking.add(s); tick(); });
