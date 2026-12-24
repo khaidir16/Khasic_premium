@@ -439,6 +439,7 @@ function setVolume(v) {
   audio.volume = v / 100;
   if (ytReady) ytPlayer.setVolume(v);
   store.set('volume', v);
+  $('#volume')?.style.setProperty('--p', `${v}%`);
   if (state.muted && v > 0) toggleMute();
   updateVolumeUI();
 }
@@ -502,6 +503,7 @@ function checkSleep() {
 
 function setPlaying(playing) {
   state.isPlaying = playing;
+  document.body.classList.toggle('is-playing', playing);
   for (const b of $$('[data-act=play]')) {
     b.textContent = playing ? '⏸' : '▶';
     b.setAttribute('aria-label', playing ? 'Jeda' : 'Putar');
@@ -558,6 +560,7 @@ function tick() {
   if (isYouTube() && cur > 0) ytLastPos = cur;
   for (const s of $$('.seek-input')) {
     if (!seeking.has(s)) s.value = dur ? Math.round((cur / dur) * 1000) : 0;
+    s.style.setProperty('--p', `${s.value / 10}%`);
   }
   const shown = seeking.size ? ([...seeking][0].value / 1000) * dur : cur;
   for (const n of $$('.time-cur')) n.textContent = fmt(shown);

@@ -168,7 +168,10 @@ async function dailyMixes() {
 function pageHome(page) {
   page.classList.add('padded');
   const h = new Date().getHours();
-  page.append(el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' }));
+  page.append(el('div', { class: 'home-head' },
+    el('button', { class: 'home-avatar account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
+    el('img', { class: 'home-logo', src: 'icons/logo.svg', alt: '' }),
+    el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })));
   page.append(quickGrid());
 
   const top = topArtistsForUser(6);

@@ -61,6 +61,7 @@ function renderNowPlaying() {
   $('#np-big-like').classList.toggle('on', isLiked(t));
   $('#np-source').textContent = playbackLabel();
   dominantColor(t.artwork).then((c) => $('#np').style.setProperty('--np', c));
+  $('#np').style.setProperty('--np-img', t.artwork ? `url("${t.artwork}")` : 'none');
   mountLyrics($('#np-lyrics-body'), { compact: true });
   positionYouTube();
 }

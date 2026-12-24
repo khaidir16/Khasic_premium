@@ -309,6 +309,7 @@ function openSettings() {
 /* ---------- Inisialisasi ---------- */
 
 function init() {
+  watchIcons();
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
@@ -387,6 +388,7 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlays(); });
 
   on('track', () => {
+    dominantColor(state.current?.artwork).then((c) => document.body.style.setProperty('--mini', c));
     updateNowPlaying();
     refreshHighlights();
     updateMediaSession();
@@ -415,6 +417,7 @@ function init() {
 
   // Pulihkan antrian terakhir (tanpa autoplay)
   if (!state.current && state.queue[state.index]) state.current = state.queue[state.index];
+  if (state.current) dominantColor(state.current.artwork).then((c) => document.body.style.setProperty('--mini', c));
   updateNowPlaying();
   updateModeButtons();
   updateSleepUI();

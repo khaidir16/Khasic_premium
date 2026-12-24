@@ -231,3 +231,97 @@ function dominantColor(url) {
   colorCache.set(url, p);
   return p;
 }
+
+/* ---------- Ikon SVG (menggantikan emoji agar tampilan seragam di semua perangkat) ---------- */
+
+const F = (d) => `<path d="${d}" fill="currentColor" stroke="none"/>`;
+const ICONS = {
+  home: '<path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  library: '<path d="M5 4v16M10 4v16M14.5 4.6l5 15.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M5 20v-8M12 20V5M19 20v-5M3 20h18"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>',
+  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  prev: F('M6 4.5h2.2v15H6zM20 5.2v13.6a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l9.8-6.8a.8.8 0 0 1 1.2.7z'),
+  play: F('M7.5 4.3v15.4a1 1 0 0 0 1.5.86l12.3-7.7a1 1 0 0 0 0-1.72L9 3.44a1 1 0 0 0-1.5.86z'),
+  pause: F('M6 4h4.2v16H6zM13.8 4H18v16h-4.2z'),
+  next: F('M15.8 4.5H18v15h-2.2zM4 5.2v13.6a.8.8 0 0 0 1.2.7l9.8-6.8a.8.8 0 0 0 0-1.4L5.2 4.5a.8.8 0 0 0-1.2.7z'),
+  repeat: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+  repeat1: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3M11 10l1.5-1v6"/>',
+  mic: '<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V21"/>',
+  queue: '<path d="M3 6h14M3 12h10M3 18h8"/>' + F('M16 13.5v7l5.5-3.5z'),
+  moon: '<path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.6 6.6 0 0 0 10 10z"/>',
+  vol: '<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  'vol-low': '<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+  mute: '<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  more: F('M5 10.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zm7 0a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zm7 0a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4z'),
+  heart: '<path class="heart-path" d="M12 20.3s-7.4-4.5-9.3-9.1C1.4 8 3.5 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.4 0 5.5 3.4 4.2 6.6-1.9 4.6-9.3 9.1-9.3 9.1z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  'play-next': '<path d="M3 6h11M3 12h7M3 18h7"/>' + F('M14 11.5v9l7-4.5z'),
+  radio: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
+  disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+  minus: '<path d="M5 12h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  grip: F('M9 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-6 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-6 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'),
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M3 21v-5h5"/>',
+  stop: F('M6 6h12v12H6z'),
+  note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+};
+
+const GLYPH_ICONS = {
+  '🏠': 'home', '🔍': 'search', '📚': 'library', '＋': 'plus', '📊': 'chart', '⚙': 'settings', '👤': 'user',
+  '⬇': 'download', '🔀': 'shuffle', '⏮': 'prev', '▶': 'play', '⏸': 'pause', '⏭': 'next', '🔁': 'repeat',
+  '🔂': 'repeat1', '🎤': 'mic', '☰': 'queue', '🌙': 'moon', '🔊': 'vol', '🔉': 'vol-low', '🔇': 'mute',
+  '⤢': 'expand', '⌄': 'chevron-down', '‹': 'chevron-left', '›': 'chevron-right', '⋯': 'more', '♥': 'heart',
+  '✕': 'x', '✓': 'check', '⤵': 'play-next', '📻': 'radio', '💿': 'disc', '↗': 'share', '🗑': 'trash', '✎': 'edit',
+  '−': 'minus', '🕘': 'clock', '⠿': 'grip', '⎋': 'logout', '🔄': 'sync', '⏹': 'stop', '♪': 'note', '♫': 'note',
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function icon(name) {
+  const s = document.createElementNS(SVG_NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', `ic ic-${name}`);
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+
+function iconifyText(t) {
+  const name = GLYPH_ICONS[t.nodeValue.trim()];
+  const p = t.parentNode;
+  if (!name || !p || p.closest?.('script, style, textarea, title, .no-ic')) return;
+  t.replaceWith(icon(name));
+}
+
+// Ganti semua simbol emoji di dalam node dengan ikon SVG
+function iconify(root) {
+  if (root.nodeType === Node.TEXT_NODE) return iconifyText(root);
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const found = [];
+  while (walker.nextNode()) if (GLYPH_ICONS[walker.currentNode.nodeValue.trim()]) found.push(walker.currentNode);
+  found.forEach(iconifyText);
+}
+
+function watchIcons() {
+  iconify(document.body);
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === 'characterData') iconifyText(m.target);
+      else m.addedNodes.forEach(iconify);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
