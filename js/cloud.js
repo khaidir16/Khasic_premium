@@ -43,8 +43,6 @@ function initCloud() {
     const cfg = { ...window.FIREBASE_CONFIG };
     const emulatorHost = cfg.emulator;
     delete cfg.emulator;
-    // Di Firebase Hosting, pakai domain sendiri sebagai authDomain agar login lancar di Safari/iOS
-    if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) cfg.authDomain = location.hostname;
     firebase.initializeApp(cfg);
     cloud.auth = firebase.auth();
     cloud.db = firebase.firestore();
@@ -82,8 +80,7 @@ async function signIn() {
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    if (isStandalone() && /iPhone|iPad|iPod/.test(navigator.userAgent)) await cloud.auth.signInWithRedirect(provider);
-    else await cloud.auth.signInWithPopup(provider);
+    await cloud.auth.signInWithPopup(provider);
   } catch (err) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(err.code)) {
       await cloud.auth.signInWithRedirect(provider);

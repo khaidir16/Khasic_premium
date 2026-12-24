@@ -204,7 +204,7 @@ function updateNowPlaying() {
   const sub = $('#bar-artist');
   if (t) {
     const via = playbackLabel();
-    sub.replaceChildren(artistLink(t), via ? el('span', { class: 'via', text: ` · ${via}` }) : null);
+    sub.replaceChildren(...[artistLink(t), via ? el('span', { class: 'via', text: ` · ${via}` }) : null].filter(Boolean));
   } else {
     sub.textContent = 'Ketik judul lagu untuk mulai';
   }
