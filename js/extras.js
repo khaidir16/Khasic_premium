@@ -230,6 +230,7 @@ async function openKaraoke() {
   if (!t) return toast('Putar lagu dulu untuk karaoke.');
   if (t.source === 'radio') return toast('Karaoke tidak tersedia untuk radio.');
   karaokeOpen = true;
+  bumpCounter('karaoke');
   const ov = $('#karaoke');
   ov.hidden = false;
   document.body.classList.add('karaoke-on');

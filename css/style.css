@@ -1216,3 +1216,49 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
   #card-canvas { width: auto; height: min(42vh, 420px); justify-self: center; }
   .card-lyrics { max-height: 26vh; }
 }
+
+/* Pencapaian */
+.badge-hero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.badge-hero > div {
+  display: grid; gap: 2px; padding: 16px; border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), rgba(var(--fg), .04));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.badge-hero b { font-size: 24px; font-weight: 800; }
+.badge-hero small { color: var(--muted); font-size: 12px; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.badge-tile { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 14px; background: rgba(var(--fg), .05); border: 1px solid rgba(var(--fg), .06); }
+.badge-tile .meta { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.badge-tile .title { font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.badge-tile .artist { white-space: normal; color: var(--muted); font-size: 13px; }
+.badge-tile.locked .badge-ico { filter: grayscale(1); opacity: .45; }
+.badge-ico {
+  --ring: rgba(var(--fg), .18); width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font-size: 28px; background: radial-gradient(circle at 30% 25%, rgba(var(--fg), .14), rgba(var(--fg), .04));
+  box-shadow: inset 0 0 0 3px var(--ring), 0 6px 16px rgba(0, 0, 0, .25);
+}
+.badge-ico.sm { width: 34px; height: 34px; font-size: 17px; box-shadow: inset 0 0 0 2px var(--ring); }
+.tier-1 { --ring: #c98a4b; --tier: #c98a4b; }
+.tier-2 { --ring: #c7d0da; --tier: #9aa6b3; }
+.tier-3 { --ring: #f2c94c; --tier: #e0b000; }
+.tier-4 { --ring: #8fe3ff; --tier: #3cb8e0; }
+.tier-chip { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; color: #111; background: var(--tier); }
+.badge-progress { height: 6px; border-radius: 6px; background: rgba(var(--fg), .1); overflow: hidden; }
+.badge-progress > div { height: 100%; border-radius: 6px; background: var(--accent); transition: width .6s var(--ease); }
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge-mini { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(var(--fg), .06); font-size: 13px; font-weight: 700; }
+.badge-cta {
+  display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 0 0 16px; border-radius: 16px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 24%, transparent), rgba(var(--fg), .04));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text);
+}
+.badge-cta > span:first-child { font-size: 30px; }
+.badge-cta div { flex: 1; display: grid; }
+.badge-cta small { color: var(--muted); }
+.badge-cta .chev { font-size: 26px; color: var(--muted); }
+@media (max-width: 760px) {
+  .badge-hero { gap: 8px; }
+  .badge-hero > div { padding: 12px; }
+  .badge-hero b { font-size: 19px; }
+  .badge-grid { grid-template-columns: 1fr; }
+}

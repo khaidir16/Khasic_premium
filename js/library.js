@@ -176,6 +176,7 @@ function trackListening() {
     listen.entry = { ...t, k: keyOf(t), at: Date.now(), s: 30 };
     state.plays.push(listen.entry);
     recordPlay(t);
+    scheduleBadgeCheck();
     if (state.plays.length > 2000) state.plays.splice(0, state.plays.length - 2000);
     playsDirty = true;
   }

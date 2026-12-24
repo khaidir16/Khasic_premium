@@ -25,7 +25,8 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if true;
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'photo', 'nowPlaying', 'shareActivity', 'updated']);
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'nowPlaying', 'shareActivity', 'updated', 'badges'])
+        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 40));
       allow delete: if signedIn() && request.auth.uid == uid;
       match /followers/{fid} {
         allow read: if true;

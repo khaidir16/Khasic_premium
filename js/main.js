@@ -457,6 +457,7 @@ function init() {
 
   setupSearch();
   setupImport();
+  setTimeout(() => checkBadges({ silent: true }), 2500);
   setupShareCard();
 
   for (const s of $$('.seek-input')) {
@@ -557,6 +558,7 @@ function init() {
     if (['home', 'featured'].includes(routeName()) || state.route.path === '/admin/editor') renderRoute({ keepScroll: true });
   });
   on('library', () => {
+    scheduleBadgeCheck();
     schedulePush();
     watchFriends();
     watchSharedPlaylists();

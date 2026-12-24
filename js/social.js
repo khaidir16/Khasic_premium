@@ -178,6 +178,9 @@ async function pageProfile(page, uid) {
       el('button', { class: 'ghost', onclick: () => shareLink(`Profil ${p.name} di ${brandName()}`, shareUrl(`/u/${uid}`)) }, '↗', ' Bagikan profil'),
       mine ? el('a', { class: 'ghost', href: '#/friends' }, '👥', ' Aktivitas teman') : null),
     mine ? accountSection() : null,
+    p.badges?.length || mine ? section('Pencapaian', badgeRow(mine ? topBadgeIds() : p.badges)
+      || el('p', { class: 'muted', text: 'Belum ada lencana. Dengarkan lagu untuk mendapatkannya!' }),
+    mine ? { label: 'Lihat semua', onclick: () => navigate('/badges') } : null) : null,
     np && (mine || p.shareActivity) ? section(np.playing && Date.now() - np.at < 15 * 60e3 ? 'Sedang mendengarkan' : 'Terakhir didengarkan',
       trackList([npTrack(np)], { numbered: false, showAlbum: false, context: CTX.section(`Dari ${p.name}`) })) : null,
     section('Playlist publik', playlists.length
@@ -455,6 +458,7 @@ function accountSection() {
     accountTile('👥', 'Aktivitas teman', { href: '/friends' }),
     accountTile('🎧', jamActive() ? 'Buka Dengar Bareng' : 'Dengar Bareng', { onclick: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) }),
     accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
+    accountTile('🏅', 'Pencapaian', { href: '/badges' }),
     accountTile('⚙', 'Pengaturan', { onclick: openSettings }),
     accountTile('🔄', 'Sinkronkan sekarang', { onclick: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) }),
     accountTile('⎋', 'Keluar', { onclick: signOut, cls: 'danger' }))),
@@ -481,5 +485,6 @@ function pageMe(page) {
     installCard({ force: true }) || '',
     el('div', { class: 'acct-grid' },
       accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
+      accountTile('🏅', 'Pencapaian', { href: '/badges' }),
       accountTile('⚙', 'Pengaturan', { onclick: openSettings })));
 }

@@ -204,6 +204,7 @@ async function shareCardImage() {
   try {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title: t.title, text: `${t.title} — ${t.artist} 🎧 ${trackShareUrl(t)}`.trim() });
+      bumpCounter('card');
       return;
     }
   } catch (err) {
@@ -221,6 +222,7 @@ async function downloadCardImage(blob) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30e3);
   toast('Gambar tersimpan');
+  bumpCounter('card');
 }
 
 function setupShareCard() {

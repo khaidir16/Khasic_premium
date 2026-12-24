@@ -52,6 +52,7 @@ async function startJam() {
     queue: [], now: state.current ? jamPayload() : null, open: true, ended: false, created: Date.now(), updated: Date.now(),
   });
   subscribeJam(ref.id, true);
+  bumpCounter('jam');
   toast('Sesi Dengar Bareng dimulai. Undang teman dengan link!');
   inviteJam();
   navigate(`/jam/${ref.id}`);
@@ -69,6 +70,7 @@ async function joinJam(id) {
   }
   subscribeJam(id, false);
   toast('Kamu bergabung ke Dengar Bareng 🎧');
+  bumpCounter('jam');
 }
 
 async function leaveJam({ silent = false } = {}) {

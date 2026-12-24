@@ -188,6 +188,7 @@ async function onUserChanged(user) {
     await checkAdmin();
     saveProfile(user);
     ensurePublicProfile(user);
+    publishBadges();
   }
   emit('account');
   watchFriends();

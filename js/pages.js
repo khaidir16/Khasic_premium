@@ -15,6 +15,7 @@ const ROUTES = [
   [/^\/queue$/, pageQueue],
   [/^\/lyrics$/, pageLyrics],
   [/^\/stats$/, pageStats],
+  [/^\/badges$/, pageBadges],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
   [/^\/radio(?:\/([\w-]+))?$/, pageRadio],
@@ -778,6 +779,12 @@ function pageStats(page) {
   page.append(el('div', { class: 'tabs' }, [[28, '4 minggu terakhir'], [182, '6 bulan terakhir'], [0, 'Sepanjang waktu']].map(([d, label]) =>
     el('button', { class: `tab${statsDays === d ? ' active' : ''}`, onclick: () => { statsDays = d; renderRoute({ keepScroll: true }); } }, label))));
   flushPlays();
+  const bs = badgeSummary();
+  page.append(el('a', { class: 'badge-cta', href: '#/badges' },
+    el('span', { class: 'no-ic', text: '🏅' }),
+    el('div', {}, el('b', { text: `Pencapaian ${bs.have}/${bs.total}` }),
+      el('small', { text: bs.streak ? `🔥 ${bs.streak} hari beruntun • lihat semua lencana` : 'Kumpulkan lencana dari kebiasaan mendengarkanmu' })),
+    el('span', { class: 'chev', text: '›' })));
   const s = statsFor(statsDays);
   if (!s.plays) {
     page.append(el('div', { class: 'empty' }, el('h2', { text: 'Belum ada data' }),
