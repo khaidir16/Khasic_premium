@@ -21,6 +21,40 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Profil publik (nama, foto, lagu yang sedang diputar bila diizinkan) & pengikut
+    match /profiles/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'nowPlaying', 'shareActivity', 'updated']);
+      allow delete: if signedIn() && request.auth.uid == uid;
+      match /followers/{fid} {
+        allow read: if true;
+        allow create, update: if signedIn() && request.auth.uid == fid && request.resource.data.keys().hasOnly(['name', 'photo', 'at']);
+        allow delete: if signedIn() && request.auth.uid == fid;
+      }
+    }
+
+    // Playlist yang dibagikan: pemilik bebas; kolaborator hanya mengubah lagu; siapa pun boleh bergabung jika kolaboratif
+    match /shared/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.collaborators == [] && request.resource.data.members == {};
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update: if signedIn() && (
+        (resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == resource.data.ownerUid)
+        || (resource.data.collab == true && request.auth.uid in resource.data.collaborators
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tracks', 'updated', 'lastBy']))
+        || (resource.data.collab == true && !(request.auth.uid in resource.data.collaborators)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['collaborators', 'members'])
+            && request.resource.data.collaborators.toSet() == resource.data.collaborators.toSet().union([request.auth.uid].toSet())
+            && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]))
+        || (request.auth.uid in resource.data.collaborators
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['collaborators', 'members'])
+            && request.resource.data.collaborators.toSet() == resource.data.collaborators.toSet().difference([request.auth.uid].toSet())
+            && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]))
+      );
+    }
+
     // Pengaturan global (dibaca semua, diubah admin) & daftar admin (hanya superadmin yang mengubah)
     match /config/app {
       allow read: if true;

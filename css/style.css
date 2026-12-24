@@ -954,3 +954,35 @@ body.karaoke-on { overflow: hidden; }
 .st-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 body.story-on { overflow: hidden; }
 @media (max-width: 760px) { .st-frame { border-radius: 0; width: 100vw; height: 100vh; } }
+
+/* =====================================================================
+   Tahap C: sosial (profil, teman, playlist dibagikan & kolaborasi)
+   ===================================================================== */
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; background: var(--panel-3); }
+.avatar.letter { display: inline-grid; place-items: center; font-weight: 800; color: #000; background: linear-gradient(135deg, #3cf58a, #19b4c9); }
+.avatar.lg { width: 120px; height: 120px; font-size: 44px; }
+.avatar.xl { width: 100%; height: 100%; font-size: 90px; border-radius: 0; }
+.activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.activity li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; transition: background .2s; }
+.activity li:hover { background: rgba(255, 255, 255, .06); }
+.activity .meta { flex: 1; }
+.activity .artist b { color: var(--text); font-weight: 600; }
+.act-avatar { position: relative; }
+.act-live { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); animation: pulse 1.6s ease-in-out infinite; }
+.act-time { font-size: 12px; color: var(--muted); }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.person { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 10px; border-radius: 12px; text-align: center; transition: background .2s, transform .3s var(--ease); min-width: 0; }
+.person:hover { background: rgba(255, 255, 255, .06); transform: translateY(-3px); }
+.person .title { font-weight: 700; max-width: 100%; }
+.activity-toggle { margin-top: 24px; display: flex; align-items: center; gap: 8px; }
+.shared-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -8px 0 16px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.chip.collab { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
+.chip .ic { width: 14px; height: 14px; }
+.people-inline { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+.people-inline .avatar { width: 24px; height: 24px; font-size: 12px; }
+.stack { display: flex; }
+.stack a { margin-left: -8px; }
+.stack a:first-child { margin-left: 0; }
+.stack .avatar { width: 28px; height: 28px; border: 2px solid var(--bg); font-size: 12px; }
+.ph-cover .avatar.xl { display: grid; place-items: center; }

@@ -315,6 +315,7 @@ function openSettings() {
   $('#key-youtube').value = state.keys.youtube;
   $('#key-jamendo').value = state.keys.jamendo;
   $('#opt-autoplay').checked = state.autoplay;
+  $('#opt-activity').checked = state.shareActivity;
   $('#settings').showModal();
 }
 
@@ -337,6 +338,7 @@ function init() {
     state.keys.youtube = $('#key-youtube').value.trim();
     state.keys.jamendo = $('#key-jamendo').value.trim();
     state.autoplay = $('#opt-autoplay').checked;
+    if ($('#opt-activity').checked !== state.shareActivity) setShareActivity($('#opt-activity').checked);
     store.set('ytKey', state.keys.youtube);
     store.set('jamendoId', state.keys.jamendo);
     store.set('autoplay', state.autoplay);
@@ -401,6 +403,7 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlays(); });
 
   on('track', () => {
+    publishNowPlaying();
     dominantColor(state.current?.artwork).then((c) => document.body.style.setProperty('--mini', c));
     updateNowPlaying();
     refreshHighlights();
@@ -409,6 +412,12 @@ function init() {
     refreshLyricViews();
     if (routeName() === 'queue') renderRoute({ keepScroll: true });
     if (routeName() === 'lyrics') setPageColor($('#page'), dominantColor(state.current?.artwork));
+  });
+  on('playstate', () => publishNowPlaying());
+  on('friends', () => { for (const box of $$('.activity-box')) box.replaceChildren(activityList()); });
+  on('shared', () => {
+    const p = routeName() === 'playlist' && getPlaylist(state.route.path.split('/')[2]);
+    if (p?.sharedId) renderRoute({ keepScroll: true });
   });
   on('playback', () => {
     updateNowPlaying();
@@ -430,6 +439,9 @@ function init() {
   });
   on('library', () => {
     schedulePush();
+    watchFriends();
+    watchSharedPlaylists();
+    pushShared();
     renderSidebarLibrary();
     updateNowPlaying();
     if (['playlist', 'liked', 'library'].includes(routeName())) renderRoute({ keepScroll: true });

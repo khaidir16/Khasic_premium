@@ -8,6 +8,7 @@ const SYNC_DOCS = {
   playlists: { field: 'playlists', storeKey: 'playlists', id: (x) => x.id },
   followed: { field: 'followed', storeKey: 'followed', id: (x) => x.id },
   albums: { field: 'savedAlbums', storeKey: 'savedAlbums', id: (x) => x.id },
+  friends: { field: 'following', storeKey: 'following', id: (x) => x.uid },
 };
 
 const SUPERADMIN_EMAIL = 'ammuparocca@gmail.com';
@@ -53,6 +54,7 @@ function initCloud() {
     cloud.auth.getRedirectResult().catch((err) => toast(authErrorMessage(err)));
     cloud.auth.onAuthStateChanged(onUserChanged);
     watchPublicData();
+    watchSharedPlaylists();
     return true;
   })().catch((err) => {
     console.warn(err);
@@ -106,9 +108,12 @@ async function onUserChanged(user) {
   if (user) {
     await checkAdmin();
     saveProfile(user);
+    ensurePublicProfile(user);
   }
   emit('account');
+  watchFriends();
   if (!user) return;
+  publishNowPlaying();
   try {
     await syncOnLogin();
     toast(`Masuk sebagai ${cloud.user.name} • koleksi tersinkron`);
@@ -216,6 +221,8 @@ function openAccountMenu(anchor) {
   if (!cloud.enabled) return toast('Fitur akun belum aktif (Firebase belum diatur).');
   if (!cloud.user) return signIn();
   openMenu([
+    { icon: '👤', label: 'Profil saya', action: () => navigate(`/u/${cloud.user.uid}`) },
+    { icon: '👥', label: 'Aktivitas teman', action: () => navigate('/friends') },
     cloud.isAdmin ? { icon: '🛡', label: cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', action: () => navigate('/admin') } : null,
     { icon: '🔄', label: 'Sinkronkan sekarang', action: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) },
     { icon: '⎋', label: 'Keluar', action: signOut },

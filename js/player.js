@@ -508,6 +508,7 @@ function checkSleep() {
 function setPlaying(playing) {
   state.isPlaying = playing;
   document.body.classList.toggle('is-playing', playing);
+  emit('playstate', playing);
   for (const b of $$('[data-act=play]')) {
     b.textContent = playing ? '⏸' : '▶';
     b.setAttribute('aria-label', playing ? 'Jeda' : 'Putar');

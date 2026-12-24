@@ -283,7 +283,7 @@ function playlistSubmenu(tracks) {
   return () => [
     { icon: '＋', label: 'Playlist baru', action: () => createPlaylist({ tracks: [].concat(tracks), open: false }) },
     state.playlists.length ? { sep: true } : null,
-    ...state.playlists.map((p) => ({ icon: '♫', label: p.name, action: () => addToPlaylist(p.id, tracks) })),
+    ...state.playlists.filter((p) => p.role !== 'viewer').map((p) => ({ icon: '♫', label: p.name, action: () => addToPlaylist(p.id, tracks) })),
   ];
 }
 

@@ -18,6 +18,9 @@ const ROUTES = [
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
   [/^\/radio(?:\/([\w-]+))?$/, pageRadio],
+  [/^\/u\/([\w-]+)$/, pageProfile],
+  [/^\/friends$/, pageFriends],
+  [/^\/p\/([\w-]+)$/, pageShared],
 ];
 
 function parseRoute() {
@@ -184,6 +187,7 @@ function pageHome(page) {
   const builders = {
     quick: () => quickGrid(),
     featured: () => featuredSection(),
+    friends: () => friendActivitySection(),
     mixes: () => (top.length ? asyncSection('Mix harian kamu', dailyMixes, (mixes) => cardRow(mixes.map((m) => card({
       art: mixCover(m), title: m.name, subtitle: m.desc,
       onclick: () => navigate(`/mix/${m.n}`),
@@ -493,24 +497,29 @@ function pagePlaylist(page, id) {
     return;
   }
   const ctxP = CTX.playlist(p);
+  const ro = isReadonly(p);
+  const canEditDetail = !ro && p.role !== 'collab';
   const dur = p.tracks.reduce((s, t) => s + (t.duration || 0), 0);
   setPageColor(page, dominantColor(playlistArtworks(p)[0]));
   const header = pageHeader({
     cover: mosaicCover(p), kind: 'Playlist', title: p.name, desc: p.desc,
-    meta: [`Kamu • ${p.tracks.length} lagu${dur ? `, ${fmtTotal(dur)}` : ''}`],
+    meta: [`${p.sharedId && p.role !== 'owner' ? p.ownerName || 'Teman' : 'Kamu'} • ${p.tracks.length} lagu${dur ? `, ${fmtTotal(dur)}` : ''}`],
   });
-  header.querySelector('.ph-title').addEventListener('click', () => editPlaylistDialog(p));
-  header.querySelector('.ph-cover').addEventListener('click', () => editPlaylistDialog(p));
-  header.querySelector('.ph-title').title = 'Klik untuk mengubah detail';
+  if (canEditDetail) {
+    header.querySelector('.ph-title').addEventListener('click', () => editPlaylistDialog(p));
+    header.querySelector('.ph-cover').addEventListener('click', () => editPlaylistDialog(p));
+    header.querySelector('.ph-title').title = 'Klik untuk mengubah detail';
+  }
   page.append(header);
 
   const moreBtn = el('button', {
     class: 'icon big', title: 'Opsi lainnya', 'aria-label': 'Opsi lainnya',
     onclick: (e) => openMenu([
-      { icon: '✎', label: 'Edit detail', action: () => editPlaylistDialog(p) },
+      canEditDetail ? { icon: '✎', label: 'Edit detail', action: () => editPlaylistDialog(p) } : null,
+      ...(cloud.enabled ? sharedMenuItems(p) : []),
       p.tracks.length ? { icon: '☰', label: 'Tambahkan ke antrian', action: () => { p.tracks.forEach((t) => state.userQueue.push(t)); saveQueueState(); emit('queue'); toast(`${p.tracks.length} lagu ditambahkan ke antrian`); } } : null,
-      { sep: true },
-      { icon: '🗑', label: 'Hapus playlist', action: () => deletePlaylist(id) },
+      !p.sharedId || p.role === 'owner' ? { sep: true } : null,
+      !p.sharedId || p.role === 'owner' ? { icon: '🗑', label: 'Hapus playlist', action: () => deletePlaylist(id) } : null,
     ], e.currentTarget),
   }, '⋯');
 
@@ -521,11 +530,12 @@ function pagePlaylist(page, id) {
       onShuffle: p.tracks.length ? () => playContext(shuffled(p.tracks), 0, ctxP) : null,
       extra: [moreBtn],
     }),
+    sharedInfoRow(p),
     p.tracks.length
-      ? trackList(p.tracks, { context: ctxP, reorder: (from, to) => movePlaylistTrack(id, from, to), menu: { playlistId: id } })
-      : el('p', { class: 'muted', text: 'Playlist ini masih kosong. Cari lagu di bawah untuk menambahkannya.' }),
-    playlistFinder(p),
-    asyncSection('Rekomendasi', () => playlistRecommendations(p), (t) => addableList(t, id),
+      ? trackList(p.tracks, { context: ctxP, reorder: ro ? null : (from, to) => movePlaylistTrack(id, from, to), menu: ro ? {} : { playlistId: id } })
+      : el('p', { class: 'muted', text: ro ? 'Playlist ini masih kosong.' : 'Playlist ini masih kosong. Cari lagu di bawah untuk menambahkannya.' }),
+    ro ? null : playlistFinder(p),
+    ro ? null : asyncSection('Rekomendasi', () => playlistRecommendations(p), (t) => addableList(t, id),
       { hideOnEmpty: true, hideOnError: true }),
   ));
 }
@@ -609,7 +619,9 @@ function libraryItems(filter = 'all') {
   if (filter === 'all' || filter === 'playlist') {
     items.push({ title: 'Lagu yang Disukai', sub: `Playlist • ${state.liked.length} lagu`, route: '/liked', ctx: 'liked:', cover: likedCover(), at: Infinity });
     for (const p of state.playlists) {
-      items.push({ title: p.name, sub: `Playlist • ${p.tracks.length} lagu`, route: `/playlist/${p.id}`, ctx: `playlist:${p.id}`, cover: mosaicCover(p), at: p.updated });
+      const sub = p.role === 'collab' ? `Kolaborasi • oleh ${p.ownerName || 'teman'}` : p.role === 'viewer' ? `Playlist • oleh ${p.ownerName || 'teman'}`
+        : `Playlist${p.sharedId ? ' • Dibagikan' : ''} • ${p.tracks.length} lagu`;
+      items.push({ title: p.name, sub, route: `/playlist/${p.id}`, ctx: `playlist:${p.id}`, cover: mosaicCover(p), at: p.updated });
     }
   }
   if (filter === 'all' || filter === 'artist') {

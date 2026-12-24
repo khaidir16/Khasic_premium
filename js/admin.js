@@ -6,6 +6,7 @@
 const HOME_SECTIONS = [
   { id: 'quick', label: 'Akses cepat' },
   { id: 'featured', label: 'Pilihan Editor' },
+  { id: 'friends', label: 'Aktivitas teman' },
   { id: 'mixes', label: 'Mix harian kamu' },
   { id: 'artists', label: 'Artis favoritmu' },
   { id: 'recent', label: 'Terakhir diputar' },

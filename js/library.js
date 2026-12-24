@@ -45,9 +45,15 @@ function createPlaylist({ name, tracks = [], open = true } = {}) {
   return p;
 }
 
+function readonlyGuard(p) {
+  if (p?.role !== 'viewer') return false;
+  toast('Playlist ini milik orang lain dan hanya bisa diputar.');
+  return true;
+}
+
 function addToPlaylist(pid, tracks) {
   const p = getPlaylist(pid);
-  if (!p) return;
+  if (!p || readonlyGuard(p)) return;
   const have = new Set(p.tracks.map(keyOf));
   const fresh = [].concat(tracks).filter((t) => !have.has(keyOf(t)));
   if (!fresh.length) return toast(`Sudah ada di "${p.name}"`);
@@ -59,7 +65,7 @@ function addToPlaylist(pid, tracks) {
 
 function removeFromPlaylist(pid, index) {
   const p = getPlaylist(pid);
-  if (!p) return;
+  if (!p || readonlyGuard(p)) return;
   const [t] = p.tracks.splice(index, 1);
   p.updated = Date.now();
   savePlaylists();
@@ -68,7 +74,7 @@ function removeFromPlaylist(pid, index) {
 
 function movePlaylistTrack(pid, from, to) {
   const p = getPlaylist(pid);
-  if (!p) return;
+  if (!p || readonlyGuard(p)) return;
   const [t] = p.tracks.splice(from, 1);
   p.tracks.splice(to, 0, t);
   p.updated = Date.now();
@@ -77,7 +83,7 @@ function movePlaylistTrack(pid, from, to) {
 
 function updatePlaylist(pid, { name, desc }) {
   const p = getPlaylist(pid);
-  if (!p) return;
+  if (!p || readonlyGuard(p) || p.role === 'collab') return;
   p.name = name?.trim() || p.name;
   p.desc = (desc || '').trim();
   p.updated = Date.now();
@@ -86,7 +92,10 @@ function updatePlaylist(pid, { name, desc }) {
 
 function deletePlaylist(pid) {
   const p = getPlaylist(pid);
-  if (!p || !confirm(`Hapus playlist "${p.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+  if (!p) return;
+  if (p.sharedId && p.role !== 'owner') return leaveShared(pid);
+  if (!confirm(`Hapus playlist "${p.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+  if (p.sharedId && cloud.db) cloud.db.collection('shared').doc(p.sharedId).delete().catch(() => {});
   state.playlists = state.playlists.filter((x) => x.id !== pid);
   state.recentContexts = state.recentContexts.filter((c) => !(c.type === 'playlist' && c.id === pid));
   store.set('recentContexts', state.recentContexts);
