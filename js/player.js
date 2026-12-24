@@ -43,6 +43,7 @@ function onYouTubeState(e) {
   const S = YT.PlayerState;
   if (e.data === S.PLAYING) {
     setPlaying(true);
+    ytRetries = 0;
     const pb = state.playback;
     // Simpan video yang berhasil diputar di urutan pertama
     if (pb.i > 0 && state.current?.source === 'catalog') {
@@ -57,9 +58,22 @@ function onYouTubeState(e) {
   }
 }
 
+// Kode yang berarti video memang tidak bisa diputar (bukan gangguan sementara)
+const YT_UNPLAYABLE = new Set([2, 100, 101, 150, 152, 153]);
+let ytRetries = 0;
+let ytLastPos = 0;
+
 function onYouTubeError(e) {
   const pb = state.playback;
   if (pb?.kind !== 'yt') return;
+  // Gangguan sementara (mis. koneksi putus): muat ulang video yang sama dari posisi terakhir
+  if (!YT_UNPLAYABLE.has(e.data) && ytRetries < 2) {
+    ytRetries++;
+    ytPlayer.loadVideoById({ videoId: pb.ids[pb.i], startSeconds: Math.max(0, ytLastPos - 1) });
+    return;
+  }
+  ytRetries = 0;
+  ytLastPos = 0;
   // 101/150 = pemilik video melarang diputar di luar YouTube -> coba kandidat lain
   if (pb.i < pb.ids.length - 1) {
     pb.i++;
@@ -180,6 +194,8 @@ async function playTrack(t, autoplay = true) {
   state.loaded = true;
   state.playback = null;
   state.resolving = true;
+  ytRetries = 0;
+  ytLastPos = 0;
   stopAll();
   setPlaying(false);
   startListen(t);
@@ -538,6 +554,7 @@ function tick() {
   if (++tickCount % 60 === 0) { flushPlays(); updateSleepUI(); }
   const dur = getDuration();
   const cur = getTime();
+  if (isYouTube() && cur > 0) ytLastPos = cur;
   for (const s of $$('.seek-input')) {
     if (!seeking.has(s)) s.value = dur ? Math.round((cur / dur) * 1000) : 0;
   }

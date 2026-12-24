@@ -325,22 +325,59 @@ function searchYouTube(q) {
   })), 60 * 60e3);
 }
 
-// Cari video YouTube yang paling cocok untuk lagu katalog (utamakan audio resmi).
+function isoDuration(iso) {
+  const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || '');
+  return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+}
+
+// videos.list hanya 1 unit kuota
+async function ytDurations(ids) {
+  const p = new URLSearchParams({ part: 'contentDetails', id: ids.join(','), key: state.keys.youtube });
+  try {
+    const res = await fetchT(`https://www.googleapis.com/youtube/v3/videos?${p}`);
+    if (!res.ok) return {};
+    const d = await res.json();
+    return Object.fromEntries((d.items || []).map((it) => [it.id, isoDuration(it.contentDetails?.duration)]));
+  } catch {
+    return {};
+  }
+}
+
+async function catalogDuration(t) {
+  if (t.duration || t.source !== 'catalog') return t.duration || 0;
+  try {
+    const d = await itunes('lookup', { id: t.id });
+    return (d.results?.[0]?.trackTimeMillis || 0) / 1000;
+  } catch {
+    return 0;
+  }
+}
+
+// Cari video YouTube yang paling cocok untuk lagu katalog:
+// utamakan channel resmi/"- Topic" dan durasi yang sama dengan lagu aslinya (agar lirik pas, tanpa intro video klip).
 async function findOnYouTube(t) {
   const k = keyOf(t);
   if (ytMap[k]?.length) return ytMap[k];
-  const items = await ytSearch(`${t.artist} ${t.title}`, 5);
+  const [items, songDur] = await Promise.all([ytSearch(`${t.artist} ${t.title} audio`, 5), catalogDuration(t)]);
+  const durs = items.length ? await ytDurations(items.map((it) => it.id.videoId)) : {};
   const want = `${t.title} ${t.album || ''}`.toLowerCase();
-  const artist = t.artist.toLowerCase();
+  const artist = mainArtist(t.artist).toLowerCase();
   const scored = items.map((it, rank) => {
     const title = decodeHtml(it.snippet.title).toLowerCase();
     const channel = decodeHtml(it.snippet.channelTitle).toLowerCase();
-    let s = -rank;
+    const chanName = channel.replace(/\s*-\s*topic$|vevo$|\s*official$/g, '').trim();
+    let s = -rank * 0.5;
     if (channel.endsWith(' - topic')) s += 6;
-    if (channel.includes(artist) || artist.includes(channel.replace(/vevo$|official$/, '').trim())) s += 4;
+    if (chanName && (channel.includes(artist) || artist.includes(chanName))) s += 4;
     if (/official/.test(title)) s += 2;
-    for (const bad of ['cover', 'karaoke', 'live', 'remix', 'slowed', 'sped up', 'reaction', '8d', 'instrumental']) {
+    if (/official audio|audio resmi/.test(title)) s += 2;
+    for (const bad of ['cover', 'karaoke', 'live', 'remix', 'slowed', 'sped up', 'reaction', '8d', 'instrumental', 'nightcore']) {
       if (title.includes(bad) && !want.includes(bad)) s -= 5;
+    }
+    const vd = durs[it.id.videoId];
+    if (songDur && vd) {
+      const diff = Math.abs(vd - songDur);
+      s += diff <= 3 ? 4 : diff <= 10 ? 3 : diff <= 25 ? 1 : diff > 120 ? -8 : diff > 60 ? -4 : 0;
     }
     return { id: it.id.videoId, s };
   });

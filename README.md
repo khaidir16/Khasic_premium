@@ -58,10 +58,14 @@ python3 -m http.server 8000
 
 Buka <http://localhost:8000>, lalu isi key di **⚙ Pengaturan**.
 
+Atau salin `js/config.example.js` menjadi `js/config.local.js` dan isi key di sana: key itu dipakai otomatis
+sebagai default (file `config.local.js` tidak ikut di-commit, lihat `.gitignore`).
+
 ## Mendapatkan API key
 1. **YouTube Data API v3**: [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com)
    → aktifkan API → *Credentials* → *Create API key*. Batasi key dengan *HTTP referrer* ke domain kamu.
-   Kuota gratis 10.000 unit/hari; mencocokkan 1 lagu baru = 100 unit (±100 lagu baru/hari, lagu yang sama tidak memakai kuota lagi).
+   Kuota gratis 10.000 unit/hari; mencocokkan 1 lagu baru ≈ 101 unit (±99 lagu baru/hari, lagu yang sama tidak memakai kuota lagi).
+   Video dipilih otomatis: utamakan channel resmi/"- Topic" dan durasi yang sama dengan lagu asli (lirik pas, tanpa intro video klip).
 2. **Jamendo** (opsional): [devportal.jamendo.com](https://devportal.jamendo.com/) → buat aplikasi → salin *Client ID*.
 
 ## Aturan penting (ToS / hak cipta)

@@ -61,8 +61,8 @@ const state = {
   autoplay: store.get('autoplay', true),
   sleep: null, // { at: timestamp } | { eot: true }
   keys: {
-    youtube: store.get('ytKey', ''),
-    jamendo: store.get('jamendoId', ''),
+    youtube: store.get('ytKey', '') || window.MUSIKKU_CONFIG?.youtubeKey || '',
+    jamendo: store.get('jamendoId', '') || window.MUSIKKU_CONFIG?.jamendoId || '',
   },
 };
 
