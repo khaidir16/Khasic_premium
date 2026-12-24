@@ -48,7 +48,7 @@ function applyRemoteConfig(data) {
     home: { sections: homeSections(d.home?.sections) },
   };
   rcLoaded = true;
-  document.documentElement.style.setProperty('--accent', isHex(rc.accent) ? rc.accent : RC_DEFAULT.accent);
+  applyAccent();
   const logo = $('.logo span');
   if (logo) {
     if (brandName() === 'MusikKu') logo.replaceChildren('Musik', el('b', { text: 'Ku' }));
@@ -400,7 +400,7 @@ function adminUmum(body) {
           maintenance: { on: mOn.checked, message: mMsg.value.trim() },
         }),
       }, 'Simpan'),
-      el('button', { class: 'ghost', onclick: () => { document.documentElement.style.setProperty('--accent', rc.accent); renderRoute({ keepScroll: true }); } }, 'Batalkan perubahan')));
+      el('button', { class: 'ghost', onclick: () => { applyAccent(); renderRoute({ keepScroll: true }); } }, 'Batalkan perubahan')));
 }
 
 function adminPengumuman(body) {

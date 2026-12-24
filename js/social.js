@@ -478,7 +478,7 @@ function pageMe(page) {
       cloud.enabled ? el('button', { class: 'primary google-btn', 'data-act': 'signin' }, 'Masuk dengan Google') : null,
       cloud.enabled && (isMobileDevice() || isStandalone())
         ? el('p', { class: 'muted small', text: 'Halaman login Google dibuka di tab ini, lalu kamu otomatis kembali ke sini.' }) : null),
-    installCard({ force: true }),
+    installCard({ force: true }) || '',
     el('div', { class: 'acct-grid' },
       accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
       accountTile('⚙', 'Pengaturan', { onclick: openSettings })));

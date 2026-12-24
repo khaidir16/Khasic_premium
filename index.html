@@ -7,6 +7,16 @@
   <meta name="theme-color" content="#121212">
   <meta name="description" content="Pemutar musik gratis bergaya Spotify">
   <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // Pasang tema sebelum halaman tampil agar tidak berkedip
+    try {
+      var t = JSON.parse(localStorage.getItem('mk_theme') || '"dark"');
+      if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+      var a = JSON.parse(localStorage.getItem('mk_accent') || '""');
+      if (/^#[0-9a-f]{6}$/i.test(a)) document.documentElement.style.setProperty('--accent', a);
+    } catch (e) { /* abaikan */ }
+  </script>
   <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
   <link rel="icon" type="image/png" href="icons/favicon-48.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -195,6 +205,16 @@
         <input id="key-jamendo" type="text" autocomplete="off" placeholder="mis. a1b2c3d4">
       </label>
       <small>Gratis dari <a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">devportal.jamendo.com</a>.</small>
+      <div class="opt-theme">
+        <b>Tampilan</b>
+        <div class="seg" role="radiogroup" aria-label="Tema">
+          <label><input type="radio" name="opt-theme" value="dark"> Gelap</label>
+          <label><input type="radio" name="opt-theme" value="light"> Terang</label>
+          <label><input type="radio" name="opt-theme" value="auto"> Ikuti HP</label>
+        </div>
+        <div id="accent-row" class="accent-row" role="radiogroup" aria-label="Warna aksen"></div>
+        <small>Warna aksen dipakai untuk tombol utama, ikon aktif, dan sorotan.</small>
+      </div>
       <div class="opt-video">
         <b>Ukuran video YouTube</b>
         <div class="seg" role="radiogroup" aria-label="Ukuran video YouTube">

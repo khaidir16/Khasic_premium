@@ -63,6 +63,8 @@ const state = {
   muted: false,
   autoplay: store.get('autoplay', true),
   videoSize: store.get('videoSize', 'small') === 'large' ? 'large' : 'small',
+  theme: ['dark', 'light', 'auto'].includes(store.get('theme', 'dark')) ? store.get('theme', 'dark') : 'dark',
+  accent: /^#[0-9a-f]{6}$/i.test(store.get('accent', '')) ? store.get('accent', '') : '', // '' = warna aplikasi
   sleep: null, // { at: timestamp } | { eot: true }
   keys: {
     youtube: store.get('ytKey', '') || window.MUSIKKU_CONFIG?.youtubeKey || '',
@@ -142,7 +144,13 @@ function el(tag, props = {}, ...children) {
     if (v == null || v === false) continue;
     if (k === 'class') node.className = v;
     else if (k === 'text') node.textContent = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      // Variabel CSS (--nama) harus lewat setProperty; Object.assign mengabaikannya
+      for (const [p, val] of Object.entries(v)) {
+        if (p.startsWith('--')) node.style.setProperty(p, val);
+        else node.style[p] = val;
+      }
+    }
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v);
   }

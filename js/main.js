@@ -354,13 +354,51 @@ function updatePushUI() {
   btn.textContent = pushEnabled() ? 'Matikan' : 'Aktifkan';
 }
 
+/* ---------- Tema & warna aksen ---------- */
+
+const ACCENTS = ['#1ed760', '#19b4c9', '#3d91f4', '#7c5cff', '#ff4f8b', '#ff5a36', '#ff8a00', '#ffd23f'];
+const prefersLight = matchMedia('(prefers-color-scheme: light)');
+const themePreview = { theme: null, accent: null }; // pilihan sementara saat Pengaturan terbuka
+
+// Warna aksen pengguna menimpa warna aplikasi yang diatur admin
+function appAccent() {
+  return typeof rc !== 'undefined' && isHex(rc.accent) ? rc.accent : RC_DEFAULT.accent;
+}
+
+function applyAccent() {
+  const a = themePreview.accent ?? state.accent;
+  document.documentElement.style.setProperty('--accent', a || appAccent());
+}
+
+function applyTheme() {
+  let t = themePreview.theme ?? state.theme;
+  if (t === 'auto') t = prefersLight.matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  $('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#121212');
+  applyAccent();
+}
+
+function renderAccentRow() {
+  const cur = themePreview.accent ?? state.accent;
+  $('#accent-row').replaceChildren(...['', ...ACCENTS].map((c) => el('button', {
+    type: 'button', role: 'radio', 'aria-checked': String(cur === c), class: `accent-dot${c ? '' : ' auto'}${cur === c ? ' on' : ''}`,
+    style: c ? { '--c': c } : null, title: c ? c : 'Warna aplikasi', 'aria-label': c ? `Warna ${c}` : 'Warna aplikasi',
+    onclick: () => { themePreview.accent = c; applyAccent(); renderAccentRow(); },
+  })));
+}
+
 function openSettings() {
   $('#key-youtube').value = state.keys.youtube;
   $('#key-jamendo').value = state.keys.jamendo;
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
+  for (const r of $$('input[name=opt-theme]')) r.checked = r.value === state.theme;
+  themePreview.theme = null;
+  themePreview.accent = null;
+  renderAccentRow();
   updatePushUI();
+  $('#settings').returnValue = ''; // Esc tidak mengubah returnValue: reset agar tidak dianggap "Simpan"
   $('#settings').showModal();
 }
 
@@ -378,6 +416,7 @@ function afterLoad(fn, maxWait = Infinity) {
 }
 
 function init() {
+  applyTheme();
   watchIcons();
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -389,8 +428,20 @@ function init() {
   $('#menu-layer').addEventListener('click', (e) => { if (e.target.id === 'menu-layer') closeMenu(); });
   $('#menu-layer').addEventListener('contextmenu', (e) => { e.preventDefault(); closeMenu(); });
 
+  for (const r of $$('input[name=opt-theme]')) r.addEventListener('change', () => { themePreview.theme = r.value; applyTheme(); });
+  prefersLight.addEventListener?.('change', applyTheme);
   $('#settings').addEventListener('close', () => {
-    if ($('#settings').returnValue !== 'save') return;
+    const saved = $('#settings').returnValue === 'save';
+    if (saved) {
+      if (themePreview.theme) state.theme = themePreview.theme;
+      if (themePreview.accent !== null) state.accent = themePreview.accent;
+      store.set('theme', state.theme);
+      store.set('accent', state.accent);
+    }
+    themePreview.theme = null;
+    themePreview.accent = null;
+    applyTheme();
+    if (!saved) return;
     state.keys.youtube = $('#key-youtube').value.trim();
     state.keys.jamendo = $('#key-jamendo').value.trim();
     state.autoplay = $('#opt-autoplay').checked;
