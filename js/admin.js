@@ -6,6 +6,7 @@
 const HOME_SECTIONS = [
   { id: 'quick', label: 'Akses cepat' },
   { id: 'featured', label: 'Pilihan Editor' },
+  { id: 'foryou', label: 'Dibuat untuk kamu (Untuk Kamu & Radar Rilis)' },
   { id: 'friends', label: 'Aktivitas teman' },
   { id: 'mixes', label: 'Mix harian kamu' },
   { id: 'artists', label: 'Artis favoritmu' },
@@ -64,7 +65,11 @@ function applyRemoteConfig(data) {
 function homeSections(list) {
   const known = new Set(HOME_SECTIONS.map((s) => s.id));
   const out = (Array.isArray(list) ? list : []).filter((s) => known.has(s.id)).map((s) => ({ id: s.id, on: s.on !== false }));
-  for (const s of HOME_SECTIONS) if (!out.some((x) => x.id === s.id)) out.push({ id: s.id, on: true });
+  HOME_SECTIONS.forEach((s, i) => {
+    if (out.some((x) => x.id === s.id)) return;
+    const prev = HOME_SECTIONS.slice(0, i).reverse().find((p) => out.some((x) => x.id === p.id));
+    out.splice(prev ? out.findIndex((x) => x.id === prev.id) + 1 : 0, 0, { id: s.id, on: true });
+  });
   return out;
 }
 

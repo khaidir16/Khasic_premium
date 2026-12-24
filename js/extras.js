@@ -78,21 +78,8 @@ function voiceSearch() {
 /* ---------- Rilis Baru dari artis yang diikuti / sering diputar ---------- */
 
 function newReleases() {
-  const artists = [...state.followed, ...topArtistsForUser(8)]
-    .filter((a, i, arr) => a.id && arr.findIndex((b) => b.id === a.id) === i).slice(0, 10);
-  if (!artists.length) return Promise.resolve([]);
-  return cached(`releases|${artists.map((a) => a.id).join(',')}`, async () => {
-    const lists = await Promise.all(artists.map((a) => itunes('lookup', { id: a.id, entity: 'album', limit: '6', sort: 'recent' })
-      .then((d) => d.results.filter((r) => r.wrapperType === 'collection').map(fromItunesAlbum))
-      .catch(() => [])));
-    const since = Date.now() - 180 * 86400e3;
-    const seen = new Set();
-    return lists.flat()
-      .filter((a) => Date.parse(a.date) >= since && Date.parse(a.date) <= Date.now() + 86400e3)
-      .filter((a) => { const k = a.name.toLowerCase() + a.artist; if (seen.has(k)) return false; seen.add(k); return true; })
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 20);
-  }, 6 * 3600e3);
+  // Data sama dengan Radar Rilis (satu permintaan lookup per 10 artis, lihat releasesFor di foryou.js)
+  return releasesFor(radarArtists()).then((list) => list.slice(0, 20));
 }
 
 function releaseCards(albums) {

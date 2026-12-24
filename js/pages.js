@@ -16,6 +16,8 @@ const ROUTES = [
   [/^\/lyrics$/, pageLyrics],
   [/^\/stats$/, pageStats],
   [/^\/badges$/, pageBadges],
+  [/^\/foryou$/, pageForYou],
+  [/^\/releases$/, pageReleases],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
   [/^\/radio(?:\/([\w-]+))?$/, pageRadio],
@@ -76,6 +78,8 @@ const CTX = {
   featured: (f) => featuredCtx(f),
   search: (q) => ({ type: 'search', id: q, name: `Pencarian "${q}"`, route: `/search?q=${encodeURIComponent(q)}` }),
   section: (name) => ({ type: 'section', id: name, name }),
+  foryou: (t) => ({ type: 'foryou', id: '', name: 'Untuk Kamu', route: '/foryou', art: t?.artwork || '' }),
+  releases: (t) => ({ type: 'releases', id: '', name: 'Radar Rilis', route: '/releases', art: t?.artwork || '' }),
 };
 
 async function guardPlay(fn) {
@@ -129,7 +133,7 @@ function playRecentContext(c) {
   const fn = {
     playlist: () => playPlaylist(c.id), album: () => playAlbum(c.id), artist: () => playArtist(c.id),
     liked: () => playLiked(), chart: () => playChart(c.id), genre: () => playGenre(c.id), mix: () => playMix(c.id),
-    featured: () => playFeatured(c.id),
+    featured: () => playFeatured(c.id), foryou: () => playForYou(), releases: () => playRadar(),
   }[c.type];
   fn?.();
 }
@@ -147,6 +151,7 @@ function contextCover(c) {
 async function recommendations() {
   const played = new Set(state.history.map(keyOf));
   const ids = topArtistsForUser(4).map((a) => a.id).filter(Boolean).slice(0, 3);
+  primeArtistSongs(topArtistsForUser(6).map((a) => a.id).filter(Boolean));
   const lists = await Promise.all(ids.map((id) => artistSongs(id).catch(() => [])));
   const picks = lists.flatMap((l) => shuffled(l.filter((t) => !played.has(keyOf(t))), todayKey()).slice(0, 6));
   return shuffled(picks, todayKey()).slice(0, 15);
@@ -157,6 +162,7 @@ const MIX_COLORS = ['#e8115b', '#1e3264', '#148a08'];
 async function dailyMixes() {
   const artists = topArtistsForUser(6).filter((a) => a.id);
   if (!artists.length) return [];
+  primeArtistSongs(artists.map((a) => a.id));
   const groups = [[artists[0], artists[3]], [artists[1], artists[4]], [artists[2], artists[5]]]
     .map((g) => g.filter(Boolean)).filter((g) => g.length);
   return Promise.all(groups.map(async (g, i) => {
@@ -194,6 +200,7 @@ function pageHome(page) {
   const builders = {
     quick: () => quickGrid(),
     featured: () => featuredSection(),
+    foryou: () => forYouHomeSection(),
     friends: () => friendActivitySection(),
     mixes: () => (top.length ? asyncSection('Mix harian kamu', dailyMixes, (mixes) => cardRow(mixes.map((m) => card({
       art: mixCover(m), title: m.name, subtitle: m.desc,

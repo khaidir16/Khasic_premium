@@ -122,11 +122,38 @@ function artistsFrom(tracks) {
   return [...m.values()];
 }
 
-function artistSongs(artistId) {
-  return cached(`artist-songs|${artistId}`, async () => {
-    const d = await itunes('lookup', { id: artistId, entity: 'song', limit: '50' });
-    return dedupe(d.results.filter((r) => r.wrapperType === 'track' && r.kind === 'song').map(fromItunes));
+const lookupArtistSongs = (id) => itunes('lookup', { id, entity: 'song', limit: '50' })
+  .then((d) => dedupe(d.results.filter((r) => r.wrapperType === 'track' && r.kind === 'song').map(fromItunes)));
+
+// Isi cache artistSongs untuk banyak artis dengan satu permintaan lookup (hemat batas iTunes ±20/menit).
+// Entri cache langsung dipasang (berisi janji) agar seksi lain yang memuat bersamaan ikut memakainya.
+function primeArtistSongs(ids) {
+  const need = [...new Set(ids.map(String))].filter((id) => {
+    const hit = cache.get(`artist-songs|${id}`);
+    return !hit || Date.now() - hit.t >= 10 * 60e3;
   });
+  if (need.length < 2) return Promise.resolve();
+  const all = lookupMany(need, { entity: 'song', limit: '50' }).then((rows) => {
+    const by = new Map(need.map((id) => [id, []]));
+    let cur = null;
+    for (const r of rows) {
+      if (r.wrapperType === 'artist') cur = String(r.artistId);
+      else if (r.wrapperType === 'track' && r.kind === 'song' && by.has(cur)) by.get(cur).push(r);
+    }
+    return by;
+  });
+  for (const id of need) {
+    const key = `artist-songs|${id}`;
+    const p = all.then((by) => (by.get(id)?.length ? dedupe(by.get(id).map(fromItunes)) : lookupArtistSongs(id)))
+      .catch(() => lookupArtistSongs(id))
+      .catch((err) => { cache.delete(key); throw err; });
+    cache.set(key, { t: Date.now(), p });
+  }
+  return all.then(() => {}, () => {});
+}
+
+function artistSongs(artistId) {
+  return cached(`artist-songs|${artistId}`, () => lookupArtistSongs(artistId));
 }
 
 function artistInfo(artistId) {
