@@ -120,11 +120,9 @@ async function runCommand(c) {
       const q = unpackQueue();
       if (!q.length) break;
       if (remoteActive()) leaveRemote({ silent: true });
+      setStartAt(Number(c.pos) || 0); // mulai langsung dari posisi yang sama
       playContext(q, Math.min(c.index || 0, q.length - 1), c.ctx || null);
-      whenReady(() => {
-        if (c.pos > 2) seek(c.pos);
-        if (c.playing === false) pausePlayback();
-      });
+      if (c.playing === false) whenReady(() => pausePlayback());
       if (c.playing !== false) watchAutoplay();
       toast(`Diputar di sini dari ${c.fromName || 'perangkat lain'}`);
       break;

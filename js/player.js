@@ -44,9 +44,18 @@ function loadYouTubeApi() {
 const isYouTube = () => state.playback?.kind === 'yt';
 
 function onYouTubeState(e) {
-  if (!isYouTube()) return;
+  if (!isYouTube()) {
+    // Video yang terlambat mulai (mis. setelah musik dipindah ke perangkat lain) tidak boleh berbunyi
+    if (e.data === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+    return;
+  }
   const S = YT.PlayerState;
   if (e.data === S.PLAYING) {
+    if (ytSeekOnPlay) {
+      const sec = ytSeekOnPlay;
+      ytSeekOnPlay = 0;
+      ytPlayer.seekTo(sec, true);
+    }
     setPlaying(true);
     ytRetries = 0;
     const pb = state.playback;
@@ -256,11 +265,20 @@ async function playTrack(t, autoplay = true) {
   startPlayback(autoplay);
 }
 
+// Posisi awal lagu berikutnya (detik), dipakai saat lagu dipindahkan dari perangkat lain.
+// YouTube: lompat setelah video mulai berputar (memuat dengan startSeconds bisa membuat video tertahan).
+let startAtNext = 0;
+let ytSeekOnPlay = 0;
+const setStartAt = (sec) => { startAtNext = sec > 2 ? sec : 0; };
+
 function startPlayback(autoplay) {
   const pb = state.playback;
+  const start = startAtNext;
+  startAtNext = 0;
   if (pb.kind === 'yt') {
     showYouTube(true);
     const id = pb.ids[pb.i];
+    ytSeekOnPlay = start;
     if (!ytReady) {
       pendingYT = { id, autoplay };
       loadYouTubeApi();
@@ -269,6 +287,7 @@ function startPlayback(autoplay) {
   } else {
     showYouTube(false);
     audio.src = pb.src;
+    if (start && !pb.live) audio.addEventListener('loadedmetadata', () => { audio.currentTime = start; }, { once: true });
     if (autoplay) {
       audio.play().catch((err) => {
         if (err.name !== 'AbortError') toast(`Gagal memutar: ${err.message}`);
