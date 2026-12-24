@@ -214,6 +214,7 @@ function startListen(t) {
 
 function trackListening() {
   const now = performance.now();
+  if (remoteActive()) { listen.lastTick = now; return; } // diputar di perangkat lain, dihitung di sana
   const dt = Math.min(1, (now - listen.lastTick) / 1000);
   listen.lastTick = now;
   if (!state.isPlaying || !state.current || keyOf(state.current) !== listen.key) return;

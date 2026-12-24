@@ -305,6 +305,9 @@ const ICONS = {
   'arrow-up': '<path d="m6 15 6-6 6 6"/>',
   'arrow-down': '<path d="m6 9 6 6 6-6"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+  phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  monitor: '<rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/>',
+  devices: '<rect x="2" y="4" width="14" height="11" rx="1.5"/><path d="M6 19h6M9 15v4"/><rect x="17" y="8" width="5" height="12" rx="1"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   karaoke: '<path d="m11 7 6 6M4 20l7.5-7.5"/><circle cx="15.5" cy="8.5" r="4.5"/><path d="M3 4l1 1M7 2v1.5M2 7h1.5"/>',
 };
@@ -316,7 +319,7 @@ const GLYPH_ICONS = {
   '⤢': 'expand', '⌄': 'chevron-down', '‹': 'chevron-left', '›': 'chevron-right', '⋯': 'more', '♥': 'heart',
   '✕': 'x', '✓': 'check', '⤵': 'play-next', '📻': 'radio', '💿': 'disc', '↗': 'share', '🗑': 'trash', '✎': 'edit',
   '−': 'minus', '🕘': 'clock', '⠿': 'grip', '⎋': 'logout', '🔄': 'sync', '⏹': 'stop', '♪': 'note', '♫': 'note',
-  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down', '🎙': 'karaoke', '🖼': 'image', '👥': 'users', '🎧': 'users',
+  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down', '🎙': 'karaoke', '🖼': 'image', '🖥': 'devices', '📱': 'devices', '👥': 'users', '🎧': 'users',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

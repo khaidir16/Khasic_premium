@@ -207,6 +207,7 @@ async function onUserChanged(user) {
     cloud.unsubs.push(userDoc(name).onSnapshot((snap) => applyRemote(name, snap), (err) => console.warn(err)));
   }
   startHistorySync();
+  startConnect();
 }
 
 /* ---------- Sinkronisasi koleksi ---------- */

@@ -109,12 +109,14 @@
       <button class="icon" data-act="lyrics" title="Lirik" aria-label="Lirik">🎤</button>
       <button class="icon" data-act="queue" title="Antrian" aria-label="Antrian">☰</button>
       <button class="icon" data-act="sleep" title="Timer tidur" aria-label="Timer tidur">🌙</button>
+      <button class="icon" data-act="devices" title="Hubungkan ke perangkat" aria-label="Hubungkan ke perangkat">🖥</button>
       <button class="icon" data-act="mute" title="Bisukan" aria-label="Bisukan">🔊</button>
       <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
       <button class="icon" data-act="np-open" title="Layar Sedang Diputar" aria-label="Layar Sedang Diputar">⤢</button>
     </div>
     <div class="mini-progress"><div id="mini-progress"></div></div>
   </footer>
+  <button id="remote-bar" class="remote-bar" data-act="devices" hidden></button>
 
   <nav class="bottom-nav">
     <a href="#/" data-nav="home"><span>🏠</span>Beranda</a>
@@ -152,6 +154,7 @@
       <div class="np-extra">
         <span id="np-source" class="muted small"></span>
         <div>
+          <button class="icon" data-act="devices" title="Hubungkan ke perangkat" aria-label="Hubungkan ke perangkat">🖥</button>
           <button class="icon" data-act="np-lyrics" title="Lirik" aria-label="Lirik">🎤</button>
           <button class="icon" data-act="karaoke" title="Mode Karaoke" aria-label="Mode Karaoke">🎙</button>
           <button class="icon" data-act="jam" title="Dengar Bareng" aria-label="Dengar Bareng">👥</button>
@@ -246,6 +249,15 @@
         <button value="cancel" class="ghost">Batal</button>
         <button value="save" class="primary">Simpan</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-devices">
+    <form method="dialog">
+      <h2>Hubungkan ke perangkat</h2>
+      <p class="muted small">Kendalikan musik di HP, tablet, atau laptop lain yang membuka MusikKu dengan akun yang sama.</p>
+      <div id="dev-list" class="dev-list"></div>
+      <div class="dialog-actions"><button value="cancel" class="ghost">Tutup</button></div>
     </form>
   </dialog>
 
@@ -377,6 +389,7 @@
   <script src="js/history.js"></script>
   <script src="js/homefeed.js"></script>
   <script src="js/homex.js"></script>
+  <script src="js/connect.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/main.js"></script>
 </body>

@@ -68,6 +68,7 @@ function renderNowPlaying() {
 
 function playbackLabel() {
   const pb = state.playback;
+  if (remoteActive()) return `Di ${connect.remote.name}`;
   if (state.resolving) return 'Mencari…';
   if (pb?.preview) return 'Preview 30 detik';
   if (pb?.kind === 'yt') return 'Diputar via YouTube';

@@ -219,6 +219,11 @@ function playIndex(i, autoplay = true) {
 }
 
 async function playTrack(t, autoplay = true) {
+  // Sedang mengendalikan perangkat lain: lagu & antriannya diputar di sana
+  if (remoteActive()) {
+    remoteCmd('load', { ...packQueue(), ctx: packCtx(state.context) });
+    return;
+  }
   const token = ++playToken;
   state.current = t;
   state.loaded = true;
@@ -273,6 +278,7 @@ function startPlayback(autoplay) {
 }
 
 function togglePlay() {
+  if (remoteActive()) return remoteCmd(state.isPlaying ? 'pause' : 'play');
   if (state.resolving) return;
   if (!state.current) {
     if (state.queue.length) playIndex(Math.max(0, state.index));
@@ -293,11 +299,13 @@ function togglePlay() {
 }
 
 function pausePlayback() {
+  if (remoteActive()) return remoteCmd('pause');
   if (isYouTube()) { if (ytReady) ytPlayer.pauseVideo(); }
   else audio.pause();
 }
 
 function next(auto = false) {
+  if (remoteActive()) return remoteCmd('next');
   if (state.userQueue.length) {
     const t = state.userQueue.shift();
     state.fromUserQueue = true;
@@ -320,6 +328,7 @@ function next(auto = false) {
 }
 
 function prev() {
+  if (remoteActive()) return remoteCmd('prev');
   if (getTime() > 3) return seek(0);
   if (state.fromUserQueue) {
     if (state.queue[state.index]) return playIndex(state.index);
@@ -354,6 +363,7 @@ function onEnded() {
 /* ---------- Antrian manual ---------- */
 
 function addToQueue(t) {
+  if (remoteActive()) { remoteCmd('enqueue', { track: packTrack(t) }); return toast(`Ditambahkan ke antrian di ${connect.remote.name}`); }
   if (jamActive()) return jamQueueAdd(t);
   state.userQueue.push(t);
   saveQueueState();
@@ -363,6 +373,7 @@ function addToQueue(t) {
 }
 
 function playNext(t) {
+  if (remoteActive()) { remoteCmd('enqueue', { track: packTrack(t), next: true }); return toast(`Akan diputar berikutnya di ${connect.remote.name}`); }
   if (jamActive()) return jamQueueAdd(t, true);
   state.userQueue.unshift(t);
   saveQueueState();
@@ -456,11 +467,13 @@ async function startRadio(t) {
 /* ---------- Posisi, volume ---------- */
 
 function getTime() {
+  if (remoteActive()) return remoteTime();
   if (isYouTube()) return ytReady ? ytPlayer.getCurrentTime() || 0 : 0;
   return audio.currentTime || 0;
 }
 
 function getDuration() {
+  if (remoteActive()) return remoteDuration();
   if (isYouTube()) return ytReady ? ytPlayer.getDuration() || 0 : 0;
   if (Number.isFinite(audio.duration)) return audio.duration;
   return state.playback?.preview ? 30 : state.current?.duration || 0;
@@ -468,6 +481,10 @@ function getDuration() {
 
 function seek(sec) {
   if (state.current?.live) return;
+  if (remoteActive()) {
+    if (connect.remoteState) { connect.remoteState.pos = sec; connect.remoteRecv = Date.now(); }
+    return remoteCmd('seek', { pos: Math.round(sec * 10) / 10 });
+  }
   jamPublish({ pos: sec });
   if (isYouTube()) {
     if (ytReady) ytPlayer.seekTo(sec, true);
@@ -476,7 +493,15 @@ function seek(sec) {
   }
 }
 
+const sendRemoteVolume = debounce((v) => remoteCmd('volume', { vol: v }), 300);
+
 function setVolume(v) {
+  if (remoteActive()) {
+    state.volume = v;
+    $('#volume')?.style.setProperty('--p', `${v}%`);
+    sendRemoteVolume(v);
+    return;
+  }
   state.volume = v;
   audio.volume = v / 100;
   if (ytReady) ytPlayer.setVolume(v);

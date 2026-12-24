@@ -20,6 +20,10 @@ service cloud.firestore {
     match /users/{uid}/lib/{doc} {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
+    // Perangkat yang terhubung ke akun (kontrol dari perangkat lain)
+    match /users/{uid}/devices/{dev} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
 
     // Profil publik (nama, foto, lagu yang sedang diputar bila diizinkan) & pengikut
     match /profiles/{uid} {

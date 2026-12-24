@@ -63,6 +63,11 @@ YouTube/YouTube Music atau daftar judul (mis. disalin dari Spotify); kartu lagu 
 **Radar Rilis** (`#/releases`); **Blend** (`#/blend/<uid>`, playlist gabungan selera kamu & teman, dengan % kecocokan).
 Selera untuk Blend dibagikan ke profil hanya bila "Aktivitas teman" aktif.
 
+**Kontrol dari perangkat (ala Spotify Connect)**: tombol Perangkat (bilah pemutar & layar Sedang Diputar) menampilkan HP/
+tablet/laptop lain yang membuka MusikKu dengan akun yang sama. Pilih perangkat untuk mengendalikannya (putar/jeda, berikutnya,
+geser, volume, pilih lagu, antrian) atau memindahkan lagu yang sedang diputar beserta posisinya; pilih "Perangkat ini" untuk
+mengambilnya kembali. Data di `users/{uid}/devices/{id}` (status diperbarui saat lagu/status berubah + tiap 3 menit).
+
 **Beranda ala Spotify**: chip filter (Semua/Musik/Radio/Rilis baru), akses cepat 8 kotak campuran (Disukai, konteks terakhir,
 Untuk Kamu, radio artis, Daily Mix), *Pilihan minggu ini* dengan sampul editorial, *Lanjutkan mendengarkan*, **Radio artis**
 (`#/artistradio/<id>`: lagu artis + kolaborator + genre yang sama, diperbarui harian), **Rilis Baru Indonesia** (`#/newreleases`).
@@ -159,5 +164,6 @@ js/foryou.js       Untuk Kamu (mix mingguan) & Radar Rilis
 js/blend.js        Blend (selera kamu + teman)
 js/history.js      Riwayat putar
 js/homefeed.js     rekomendasi tambahan di Beranda
+js/connect.js      kontrol dari perangkat lain (ala Spotify Connect)
 js/homex.js        chip Beranda, sampul editorial & radio artis, Lanjutkan mendengarkan, Rilis Baru Indonesia
 ```

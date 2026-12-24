@@ -271,6 +271,7 @@ const ACTIONS = {
   'story-close': () => closeWrapped(),
   wrapped: () => openWrapped(),
   jam: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()),
+  devices: () => openDevices(),
   'video-size': () => setVideoSize(state.videoSize === 'large' ? 'small' : 'large'),
 };
 
@@ -462,6 +463,7 @@ function init() {
 
   setupSearch();
   setupImport();
+  setupConnect();
   setTimeout(() => checkBadges({ silent: true }), 2500);
   setupShareCard();
 
