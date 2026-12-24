@@ -268,8 +268,26 @@ function statsFor(days) {
 }
 
 // Artis teratas (dari statistik, atau riwayat bila belum ada)
+// Artis favorit untuk rekomendasi: gabungan statistik (per perangkat), riwayat putar (tersinkron), lagu yang
+// disukai, artis yang diikuti, dan lagu terakhir. Jadi rekomendasi tetap ada di perangkat baru/setelah riwayat dihapus.
 function topArtistsForUser(n = 6) {
-  const fromStats = statsFor(0).topArtists.filter((a) => a.id);
-  const list = fromStats.length ? fromStats : artistsFrom(state.history);
-  return list.slice(0, n);
+  const score = new Map();
+  const recent = Date.now() - 90 * 86400e3;
+  const add = (id, name, artwork, w) => {
+    if (!id) return;
+    const k = String(id);
+    const e = score.get(k) || { id: k, name: '', artwork: '', count: 0, w: 0 };
+    e.w += w;
+    e.count++;
+    // Nama terpendek biasanya nama artis tunggal (bukan "A, B & C")
+    if (name && (!e.name || name.length < e.name.length)) e.name = name;
+    if (!e.artwork && artwork) e.artwork = artwork;
+    score.set(k, e);
+  };
+  for (const p of state.plays) add(p.artistId, p.artist, p.artwork, p.at >= recent ? 1 : 0.5);
+  for (const e of state.listenLog) add(e.artistId, e.artist, e.artwork, (e.s || 0) >= 30 ? 0.6 : 0.3);
+  for (const t of state.liked) add(t.artistId, t.artist, t.artwork, 2);
+  for (const a of state.followed) add(a.id, a.name, a.artwork, 5);
+  for (const t of state.history) add(t.artistId, t.artist, t.artwork, 0.3);
+  return [...score.values()].sort((a, b) => b.w - a.w).slice(0, n);
 }

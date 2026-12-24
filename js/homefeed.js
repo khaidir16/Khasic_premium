@@ -12,25 +12,33 @@ async function freshArtistSongs(id) {
   return shuffled(list.filter((t) => !played.has(keyOf(t))), `${todayKey()}|${id}`);
 }
 
+// Hitungan putar per lagu: statistik perangkat ini atau riwayat tersinkron (≥30 dtk), ambil yang terbesar
+function playCounts(since = 0) {
+  const by = new Map();
+  const bump = (src, key, t, at) => {
+    const e = by.get(key) || { t, plays: 0, log: 0, last: 0 };
+    e[src]++;
+    e.last = Math.max(e.last, at);
+    by.set(key, e);
+  };
+  for (const p of state.plays) if (p.at >= since) bump('plays', p.k, p, p.at);
+  for (const e of state.listenLog) if (e.at >= since && (e.s || 0) >= 30) bump('log', e.k, e, e.at);
+  return [...by.values()].map((e) => ({ t: slimEntry(e.t), n: Math.max(e.plays, e.log), last: e.last }));
+}
+
 // Lagu yang paling sering kamu putar 4 minggu terakhir (tanpa internet)
 function heavyRotation() {
-  const s = statsFor(28);
-  return s.topTracks.filter((x) => x.count >= 2).slice(0, 20).map((x) => x.track);
+  return playCounts(Date.now() - 28 * 86400e3).filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 20).map((x) => x.t);
 }
 
 // Lagu yang dulu sering diputar tapi sudah lebih dari 2 minggu tidak didengar
 function rediscoverTracks() {
   const since = Date.now() - 14 * 86400e3;
-  const by = new Map();
-  for (const p of state.plays) {
-    const e = by.get(p.k) || { t: p, n: 0, last: 0 };
-    e.n++;
-    e.last = Math.max(e.last, p.at);
-    by.set(p.k, e);
-  }
-  for (const e of state.listenLog) if (by.has(e.k)) by.get(e.k).last = Math.max(by.get(e.k).last, e.at);
-  return [...by.values()].filter((e) => e.n >= 2 && e.last < since)
-    .sort((a, b) => b.n - a.n).slice(0, 20).map((e) => slimEntry(e.t));
+  const lastAny = new Map();
+  for (const e of state.listenLog) lastAny.set(e.k, Math.max(lastAny.get(e.k) || 0, e.at));
+  return playCounts().filter((e) => e.n >= 2 && Math.max(e.last, lastAny.get(keyOf(e.t)) || 0) < since)
+    .sort((a, b) => b.n - a.n).slice(0, 20).map((e) => e.t);
 }
 
 function moreFromArtistSections() {
@@ -58,7 +66,8 @@ const FIXED_GENRE_ROWS = new Set(['1259', '51']);
 
 function favGenreSections() {
   if (!topArtistsForUser(1).some((a) => a.id)) return null;
-  const box = el('div', { class: 'home-group' });
+  // Berisi placeholder agar terdeteksi saat hampir terlihat (wadah kosong disembunyikan CSS)
+  const box = el('div', { class: 'home-group' }, loading(true));
   // Genre favorit baru diketahui setelah Untuk Kamu dibuat; seksinya disisipkan saat siap
   whenNearView(box, () => forYou()).then((mix) => {
     const genres = (mix?.genres || []).filter((g) => !FIXED_GENRE_ROWS.has(g.id)).slice(0, 2);
