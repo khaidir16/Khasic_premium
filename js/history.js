@@ -50,7 +50,7 @@ function playHistory(entries, from) {
 
 function confirmClearHistory() {
   if (!state.listenLog.length) return;
-  if (!confirm('Hapus semua riwayat putar di perangkat ini? Statistik & Wrapped tidak ikut terhapus.')) return;
+  if (!confirm(cloud.user ? 'Hapus semua riwayat putar di semua perangkat akunmu? Statistik & Wrapped tidak ikut terhapus.' : 'Hapus semua riwayat putar di perangkat ini? Statistik & Wrapped tidak ikut terhapus.')) return;
   clearListenHistory();
   toast('Riwayat putar dihapus');
 }
@@ -108,7 +108,7 @@ function pageHistory(page) {
       el('h1', { class: 'page-title', text: 'Riwayat putar' }),
       el('div', { class: 'lib-actions' },
         el('button', { class: 'icon big', title: 'Hapus semua riwayat', 'aria-label': 'Hapus semua riwayat', onclick: confirmClearHistory, disabled: !total }, '🗑'))),
-    el('p', { class: 'muted small hist-note', text: `${total} lagu & video terakhir yang kamu putar di perangkat ini (maks. ${HISTORY_MAX}).` }),
+    el('p', { class: 'muted small hist-note', text: `${total} lagu & video terakhir yang kamu putar (maks. ${HISTORY_MAX}). ${cloud.user ? 'Tersinkron di semua perangkat akunmu.' : 'Masuk dengan Google agar tersinkron di semua perangkatmu.'}` }),
     el('div', { class: 'hist-tools' },
       el('button', {
         class: 'fab', 'aria-label': 'Putar riwayat', disabled: !total,
@@ -121,4 +121,120 @@ function pageHistory(page) {
     }, label))),
     box);
   renderHistoryList(box);
+}
+
+/* ---------- Sinkronisasi riwayat antar perangkat (akun yang sama) ---------- */
+// Satu dokumen users/{uid}/lib/history berisi entri ringkas. Entri yang dihapus dicatat ("removed") dan
+// "Hapus semua" dicatat sebagai waktu ("cleared") agar tidak muncul lagi dari perangkat lain saat digabung.
+
+const historyEntryId = (e) => `${e.k}|${e.at}`;
+const historySync = { lastJson: '' };
+
+function compactEntry(e) {
+  const c = { s: e.source, i: String(e.id), t: String(e.title || '').slice(0, 200), a: String(e.artist || '').slice(0, 200), at: e.at, sec: e.s || 0 };
+  if (e.artistId) c.ar = String(e.artistId);
+  if (e.album) c.al = String(e.album).slice(0, 200);
+  if (e.albumId) c.ai = String(e.albumId);
+  if (e.artwork) c.art = String(e.artwork).slice(0, 400);
+  if (e.duration) c.d = Math.round(e.duration);
+  if (e.src && e.source !== 'catalog' && e.source !== 'youtube') c.u = String(e.src).slice(0, 500);
+  if (e.live) c.l = true;
+  return c;
+}
+
+function expandEntry(c) {
+  const t = {
+    source: c.s, id: c.i, title: c.t, artist: c.a, artistId: c.ar || '', album: c.al || '', albumId: c.ai || '',
+    artwork: c.art || '', duration: c.d || 0,
+  };
+  if (c.u) t.src = c.u;
+  if (c.l) t.live = true;
+  if (c.s === 'youtube') t.link = `https://www.youtube.com/watch?v=${c.i}`;
+  return { ...t, k: keyOf(t), at: c.at, s: c.sec || 0 };
+}
+
+const historyRemoved = () => new Set(store.get('historyRemoved', []));
+const historyCleared = () => store.get('historyCleared', 0);
+
+function markHistoryRemoved(entry) {
+  const ids = [...historyRemoved(), historyEntryId(entry)].slice(-300);
+  store.set('historyRemoved', ids);
+  schedulePushHistory();
+}
+
+function markHistoryCleared() {
+  store.set('historyCleared', Date.now());
+  store.set('historyRemoved', []);
+  schedulePushHistory();
+}
+
+// Gabungkan riwayat lokal & dari awan tanpa mengganti objek lokal (entri yang sedang diputar tetap tercatat)
+function mergeHistory(remote) {
+  const cleared = Math.max(historyCleared(), remote?.cleared || 0);
+  const removed = new Set([...historyRemoved(), ...(remote?.removed || [])]);
+  store.set('historyCleared', cleared);
+  store.set('historyRemoved', [...removed].slice(-300));
+  const byId = new Map();
+  for (const e of state.listenLog) byId.set(historyEntryId(e), e);
+  for (const c of remote?.items || []) {
+    if (!c || !c.s || !c.i || !c.at) continue;
+    const r = expandEntry(c);
+    const id = historyEntryId(r);
+    const local = byId.get(id);
+    if (local) local.s = Math.max(local.s || 0, r.s);
+    else byId.set(id, r);
+  }
+  const merged = [...byId.entries()]
+    .filter(([id, e]) => e.at > cleared && !removed.has(id))
+    .map(([, e]) => e)
+    .sort((a, b) => a.at - b.at)
+    .slice(-HISTORY_MAX);
+  const changed = merged.length !== state.listenLog.length || merged.some((e, i) => e !== state.listenLog[i]);
+  state.listenLog = merged;
+  if (listen.log && !merged.includes(listen.log)) listen.log = null;
+  store.set('listenLog', merged);
+  return changed;
+}
+
+function historyPayload() {
+  return {
+    items: state.listenLog.map(compactEntry), removed: [...historyRemoved()].slice(-300), cleared: historyCleared(),
+  };
+}
+
+// Tanda tangan isi (urutan kunci objek dari Firestore bisa berbeda, jadi tidak memakai JSON penuh)
+const historySig = (d) => `${(d.items || []).map((c) => `${c.s}:${c.i}|${c.at}|${c.sec || 0}`).join(',')}#${(d.removed || []).join(',')}#${d.cleared || 0}`;
+
+async function pushHistory() {
+  if (!cloud.user || !cloud.db) return;
+  const data = historyPayload();
+  const json = historySig(data);
+  if (json === historySync.lastJson) return;
+  historySync.lastJson = json;
+  await userDoc('history').set({ ...data, updated: Date.now(), device: cloud.device });
+}
+
+const schedulePushHistory = debounce(() => pushHistory().catch((err) => { historySync.lastJson = ''; console.warn('history sync', err); }), 4000);
+
+async function startHistorySync() {
+  if (!cloud.user || !cloud.db) return;
+  historySync.lastJson = '';
+  const ref = userDoc('history');
+  try {
+    const snap = await ref.get();
+    historySync.lastJson = snap.exists ? historySig(snap.data()) : '';
+    if (mergeHistory(snap.exists ? snap.data() : null)) emit('history');
+    await pushHistory();
+  } catch (err) {
+    console.warn('history sync', err);
+  }
+  cloud.unsubs.push(ref.onSnapshot((snap) => {
+    if (!snap.exists || snap.metadata.hasPendingWrites) return;
+    const d = snap.data();
+    if (d.device === cloud.device) return;
+    if (mergeHistory(d)) emit('history');
+    // Kirim balik hanya bila hasil gabungan berbeda dari isi di awan (mis. ada entri yang hanya ada di sini)
+    if (historySig(historyPayload()) === historySig(d)) historySync.lastJson = historySig(d);
+    else schedulePushHistory();
+  }, (err) => console.warn('history sync', err)));
 }

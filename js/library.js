@@ -180,6 +180,7 @@ function logListenStart(t) {
   state.listenLog.push(listen.log);
   if (state.listenLog.length > HISTORY_MAX) state.listenLog.splice(0, state.listenLog.length - HISTORY_MAX);
   store.set('listenLog', state.listenLog);
+  schedulePushHistory(); // lama didengar lagu sebelumnya ikut terkirim
 }
 
 function removeHistoryEntry(entry) {
@@ -188,6 +189,7 @@ function removeHistoryEntry(entry) {
   state.listenLog.splice(i, 1);
   if (listen.log === entry) listen.log = null;
   store.set('listenLog', state.listenLog);
+  markHistoryRemoved(entry);
   emit('history');
 }
 
@@ -197,6 +199,7 @@ function clearListenHistory() {
   state.history = [];
   store.set('listenLog', []);
   store.set('history', []);
+  markHistoryCleared();
   emit('history');
 }
 

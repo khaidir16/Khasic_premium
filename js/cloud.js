@@ -206,6 +206,7 @@ async function onUserChanged(user) {
   for (const name of Object.keys(SYNC_DOCS)) {
     cloud.unsubs.push(userDoc(name).onSnapshot((snap) => applyRemote(name, snap), (err) => console.warn(err)));
   }
+  startHistorySync();
 }
 
 /* ---------- Sinkronisasi koleksi ---------- */

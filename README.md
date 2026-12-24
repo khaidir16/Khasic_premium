@@ -65,7 +65,7 @@ Selera untuk Blend dibagikan ke profil hanya bila "Aktivitas teman" aktif.
 **Beranda kaya rekomendasi & riwayat**: Sering kamu putar, Lagi dari <artis favorit> (3 baris), Lagu baru untukmu,
 Kolaborasi artis favoritmu, Kenangan (lagu lama yang sering diputar), Populer di genre favoritmu, Indo Pop, K-Pop, Hits dunia.
 Seksi yang butuh internet dimuat saat hampir terlihat (`asyncSection({ lazy: true })`). **Riwayat putar** (`#/history`): semua
-lagu, video YouTube, dan radio yang mulai diputar (maks. 500, per perangkat), per hari, dengan jam & lama didengar, cari, filter,
+lagu, video YouTube, dan radio yang mulai diputar (maks. 500; tersinkron antar perangkat lewat akun, `users/{uid}/lib/history`), per hari, dengan jam & lama didengar, cari, filter,
 hapus satu/semua.
 
 ## Sumber data

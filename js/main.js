@@ -518,8 +518,10 @@ function init() {
     handleAuthReturn();
     renderRoute();
   });
-  addEventListener('pagehide', flushPlays);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlays(); });
+  // Saat aplikasi ditutup/ditinggal: simpan & kirim riwayat (lama didengar lagu terakhir)
+  const flushAll = () => { flushPlays(); schedulePushHistory.cancel(); pushHistory().catch(() => {}); };
+  addEventListener('pagehide', flushAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
 
   on('track', () => {
     publishNowPlaying();
@@ -550,7 +552,7 @@ function init() {
     refreshLyricViews();
   });
   on('queue', () => { if (routeName() === 'queue') renderRoute({ keepScroll: true }); });
-  on('history', () => { if (['history', 'home'].includes(routeName())) renderRoute({ keepScroll: true }); });
+  on('history', () => { if (routeName() === 'history') renderRoute({ keepScroll: true }); });
   on('account', () => {
     updateAccountUI();
     updateMaintenance();
