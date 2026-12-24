@@ -48,7 +48,7 @@ perbaikan video YouTube sebuah lagu (dikunci untuk semua pengguna), statistik (p
 YouTube, lagu terpopuler), dan kelola admin. Superadmin dikunci di `firestore.rules`.
 
 **Aplikasi Android (Trusted Web Activity)**: proyek di `android/` (lihat `android/README.md`), APK siap pasang di
-`https://khasic-8137b.web.app/download/MusikKu.apk`, AAB siap unggah ke Google Play.
+[MusikKu.apk](https://github.com/khaidir16/Khasic_premium/raw/release-apk/MusikKu.apk) (branch `release-apk`), AAB siap unggah ke Google Play.
 
 **Fitur tambahan**: cari lewat lirik & suara, Rilis Baru, Radio FM (LIVE), Mode Karaoke, Wrapped versi cerita (gambar 1080×1920),
 profil & ikuti teman, Aktivitas teman, bagikan playlist & playlist kolaborasi, Dengar Bareng (Jam),

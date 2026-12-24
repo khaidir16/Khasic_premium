@@ -44,19 +44,6 @@
             "value": "public, max-age=300"
           }
         ]
-      },
-      {
-        "source": "/download/*.apk",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/vnd.android.package-archive"
-          },
-          {
-            "key": "Content-Disposition",
-            "value": "attachment; filename=\"MusikKu.apk\""
-          }
-        ]
       }
     ]
   },

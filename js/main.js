@@ -291,7 +291,7 @@ async function installApp() {
   } else if (isIOS()) {
     $('#dlg-install').showModal();
   } else if (/Android/.test(navigator.userAgent)) {
-    location.href = 'download/MusikKu.apk';
+    location.href = 'https://github.com/khaidir16/Khasic_premium/raw/release-apk/MusikKu.apk';
     toast('Mengunduh MusikKu.apk… buka file setelah selesai untuk memasang.');
   } else {
     toast('Buka menu browser (⋮) lalu pilih "Install aplikasi" / "Tambahkan ke layar utama".');

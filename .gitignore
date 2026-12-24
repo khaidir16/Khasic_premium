@@ -8,4 +8,3 @@ android/app/build/
 android/local.properties
 *.jks
 *.keystore
-download/*.apk
