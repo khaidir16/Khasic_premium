@@ -42,6 +42,11 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
 album tersimpan tersinkron real-time di semua perangkat. **Cache bersama**: lagu yang sudah dicocokkan ke YouTube oleh
 satu pengguna tidak memakai kuota lagi untuk pengguna lain.
 
+**Panel Admin** (`#/admin`, untuk superadmin & admin): nama aplikasi & warna aksen, API key global,
+mode maintenance, pengumuman di Beranda, susunan bagian Beranda/chart/genre, **Playlist Pilihan Editor**,
+perbaikan video YouTube sebuah lagu (dikunci untuk semua pengguna), statistik (pengguna, lagu diputar, kuota
+YouTube, lagu terpopuler), dan kelola admin. Superadmin dikunci di `firestore.rules`.
+
 ## Sumber data
 
 | Bagian | Sumber | Butuh key? |
@@ -107,7 +112,8 @@ css/style.css      tampilan (tema gelap ala Spotify, responsif)
 manifest.webmanifest, sw.js, icons/   PWA (install di HP, offline)
 firebase.json, firestore.rules        Firebase Hosting & aturan keamanan database
 js/firebase-config.js                 konfigurasi Firebase (null = tanpa akun)
-js/cloud.js        login Google, sinkronisasi koleksi, cache bersama lagu→YouTube
+js/cloud.js        login Google, sinkronisasi koleksi, cache bersama lagu→YouTube, statistik
+js/admin.js        Panel Admin, pengaturan global, pengumuman, maintenance, Pilihan Editor, perbaikan lagu
 js/core.js         utilitas, penyimpanan, state, warna dinamis
 js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
 js/library.js      Lagu yang Disukai, playlist, artis diikuti, album tersimpan, statistik

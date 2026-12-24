@@ -288,10 +288,11 @@ function playlistSubmenu(tracks) {
 }
 
 function openTrackMenu(t, anchor, opts = {}) {
-  const { playlistId, index, queue } = opts;
+  const { playlistId, index, queue, onRemove } = opts;
   openMenu([
     { icon: '＋', label: 'Tambahkan ke playlist', submenu: playlistSubmenu(t) },
     playlistId ? { icon: '−', label: 'Hapus dari playlist ini', action: () => removeFromPlaylist(playlistId, index) } : null,
+    onRemove ? { icon: '−', label: 'Hapus dari playlist ini', action: () => onRemove(index) } : null,
     { icon: '♥', label: isLiked(t) ? 'Hapus dari Lagu yang Disukai' : 'Simpan ke Lagu yang Disukai', action: () => toggleLike(t) },
     { sep: true },
     { icon: '⤵', label: 'Putar berikutnya', action: () => playNext(t) },
@@ -302,6 +303,8 @@ function openTrackMenu(t, anchor, opts = {}) {
     t.artistId ? { icon: '👤', label: 'Buka artis', action: () => closeNowPlaying(`/artist/${t.artistId}`) } : null,
     t.albumId ? { icon: '💿', label: 'Buka album', action: () => closeNowPlaying(`/album/${t.albumId}`) } : null,
     { icon: '↗', label: 'Bagikan', action: () => shareTrack(t) },
+    cloud.isAdmin && t.source === 'catalog' ? { sep: true } : null,
+    cloud.isAdmin && t.source === 'catalog' ? { icon: '🔧', label: 'Perbaiki video YouTube (admin)', action: () => openFixDialog(t) } : null,
   ], anchor, { art: t.artwork, title: t.title, subtitle: t.artist });
 }
 
@@ -370,7 +373,7 @@ function trackShareUrl(t) {
 }
 
 async function shareLink(title, url) {
-  const text = `Dengarkan "${title}" di ${APP_NAME}`;
+  const text = `Dengarkan "${title}" di ${brandName()}`;
   try {
     if (navigator.share) {
       await navigator.share({ title, text, url: url || undefined });

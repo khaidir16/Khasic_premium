@@ -2,26 +2,80 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Koleksi pribadi: hanya pemilik akun yang bisa membaca & menulis
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function signedIn() { return request.auth != null; }
+    function verifiedEmail() { return signedIn() && request.auth.token.email_verified == true; }
+    // Superadmin dikunci di sini: tidak bisa dihapus/diambil alih dari aplikasi
+    function isSuper() { return verifiedEmail() && request.auth.token.email.lower() == 'ammuparocca@gmail.com'; }
+    function isAdmin() {
+      return isSuper() || (verifiedEmail()
+        && exists(/databases/$(database)/documents/config/admins)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/admins).data.emails);
     }
 
-    // Cache bersama lagu katalog -> ID video YouTube (menghemat kuota untuk semua pengguna)
+    // Profil pengguna (untuk statistik admin) & koleksi pribadi
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /users/{uid}/lib/{doc} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Pengaturan global (dibaca semua, diubah admin) & daftar admin (hanya superadmin yang mengubah)
+    match /config/app {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /config/admins {
+      allow read: if isAdmin();
+      allow write: if isSuper() && request.resource.data.keys().hasOnly(['emails']) && request.resource.data.emails is list;
+    }
+
+    // Playlist Pilihan Editor
+    match /featured/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Cache bersama lagu katalog -> ID video YouTube; perbaikan admin dikunci (locked)
     match /yt/{key} {
       allow read: if true;
-      allow create: if validYt(key);
-      allow update: if request.auth != null && validYt(key);
-      allow delete: if false;
+      allow create: if isAdmin() ? validYtAdmin(key) : validYt(key);
+      allow update: if isAdmin() ? validYtAdmin(key)
+        : (signedIn() && validYt(key) && !resource.data.get('locked', false));
+      allow delete: if isAdmin();
     }
-
+    function validIds(d) {
+      return d.ids is list && d.ids.size() >= 1 && d.ids.size() <= 6
+        && d.ids[0] is string && d.ids[0].matches('^[A-Za-z0-9_-]{11}$') && d.at is int;
+    }
     function validYt(key) {
       let d = request.resource.data;
-      return key.matches('^catalog:[0-9]{1,20}$')
-        && d.keys().hasOnly(['ids', 'at'])
-        && d.ids is list && d.ids.size() >= 1 && d.ids.size() <= 6
-        && d.ids[0] is string && d.ids[0].matches('^[A-Za-z0-9_-]{11}$')
-        && d.at is int;
+      return key.matches('^catalog:[0-9]{1,20}$') && d.keys().hasOnly(['ids', 'at']) && validIds(d);
+    }
+    function validYtAdmin(key) {
+      let d = request.resource.data;
+      return key.matches('^catalog:[0-9]{1,20}$') && d.keys().hasOnly(['ids', 'at', 'locked', 'by']) && validIds(d);
+    }
+
+    // Statistik: siapa pun boleh menambah 1 hitungan; hanya admin yang bisa membaca
+    match /statDaily/{day} {
+      allow read: if isAdmin();
+      allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['plays', 'yt'])
+        && request.resource.data.get('plays', 0) <= 1 && request.resource.data.get('yt', 0) <= 1;
+      allow update: if request.resource.data.keys().hasOnly(['plays', 'yt'])
+        && request.resource.data.get('plays', 0) - resource.data.get('plays', 0) in [0, 1]
+        && request.resource.data.get('yt', 0) - resource.data.get('yt', 0) in [0, 1];
+    }
+    match /statTracks/{key} {
+      allow read: if isAdmin();
+      allow create, update: if key.size() <= 120
+        && request.resource.data.keys().hasOnly(['count', 'title', 'artist', 'artwork', 'last'])
+        && request.resource.data.count == (resource == null ? 1 : resource.data.count + 1)
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.artist is string && request.resource.data.artist.size() <= 200
+        && request.resource.data.artwork is string && request.resource.data.artwork.size() <= 500;
     }
   }
 }

@@ -133,7 +133,7 @@ function toggleSaveAlbum(album) {
 /* ---------- Konteks yang baru diputar (untuk akses cepat di Beranda) ---------- */
 
 function pushRecentContext(ctx) {
-  if (!ctx || !ctx.route || !['playlist', 'album', 'artist', 'liked', 'mix', 'genre', 'chart'].includes(ctx.type)) return;
+  if (!ctx || !ctx.route || !['playlist', 'album', 'artist', 'liked', 'mix', 'genre', 'chart', 'featured'].includes(ctx.type)) return;
   const k = `${ctx.type}:${ctx.id || ''}`;
   state.recentContexts = [
     { ...ctx, at: Date.now() },
@@ -166,6 +166,7 @@ function trackListening() {
     const { addedAt, ...t } = state.current;
     listen.entry = { ...t, k: keyOf(t), at: Date.now(), s: 30 };
     state.plays.push(listen.entry);
+    recordPlay(t);
     if (state.plays.length > 2000) state.plays.splice(0, state.plays.length - 2000);
     playsDirty = true;
   }

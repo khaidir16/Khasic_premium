@@ -310,6 +310,7 @@ async function ytSearch(q, maxResults) {
       ? 'Kuota YouTube hari ini habis.'
       : data.error?.message || `YouTube error ${res.status}`);
   }
+  recordYtSearch();
   return (data.items || []).filter((it) => it.id?.videoId);
 }
 

@@ -36,6 +36,7 @@
         <div class="side-foot">
           <button class="nav small install-btn" data-act="install" hidden>⬇ <span>Install aplikasi</span></button>
           <button class="nav small account-btn" data-act="account" hidden><span class="acc-icon">👤</span> <span>Masuk</span></button>
+          <a class="nav small" href="#/admin" data-admin-only hidden>🛡 <span>Admin</span></a>
           <a class="nav small" href="#/stats">📊 <span>Statistik</span></a>
           <button class="nav small" data-act="settings">⚙ <span>Pengaturan</span></button>
         </div>
@@ -203,6 +204,25 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-featured">
+    <form method="dialog">
+      <h2>Edit playlist editor</h2>
+      <label>Nama <input id="ft-name" type="text" maxlength="100" autocomplete="off" required></label>
+      <label>Deskripsi <textarea id="ft-desc" rows="3" maxlength="300"></textarea></label>
+      <label>Warna sampul <input id="ft-color" type="color"></label>
+      <label class="check"><input id="ft-visible" type="checkbox"> Tampilkan di Beranda semua pengguna</label>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost" formnovalidate>Batal</button>
+        <button value="save" class="primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-fix" class="wide">
+    <div class="card-head"><h2>Perbaiki video YouTube</h2><button type="button" class="icon" data-act="close-dialog" aria-label="Tutup">✕</button></div>
+    <div id="fix-body"></div>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/config.local.js" onerror="this.remove()"></script>
@@ -214,6 +234,7 @@
   <script src="js/ui.js"></script>
   <script src="js/player.js"></script>
   <script src="js/nowplaying.js"></script>
+  <script src="js/admin.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/main.js"></script>
 </body>

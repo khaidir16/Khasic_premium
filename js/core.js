@@ -52,6 +52,7 @@ const state = {
   history: store.get('history', []),
   recent: store.get('recent', []),
   recentContexts: store.get('recentContexts', []),
+  featured: [],
   plays: store.get('plays', []),
 
   shuffle: store.get('shuffle', false),
@@ -278,6 +279,12 @@ const ICONS = {
   sync: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M3 21v-5h5"/>',
   stop: F('M6 6h12v12H6z'),
   note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+  megaphone: '<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 6.3-6.3a4 4 0 0 1-5-5L13 5l-1.7-1.7z"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  'arrow-up': '<path d="m6 15 6-6 6 6"/>',
+  'arrow-down': '<path d="m6 9 6 6 6-6"/>',
 };
 
 const GLYPH_ICONS = {
@@ -287,6 +294,7 @@ const GLYPH_ICONS = {
   '⤢': 'expand', '⌄': 'chevron-down', '‹': 'chevron-left', '›': 'chevron-right', '⋯': 'more', '♥': 'heart',
   '✕': 'x', '✓': 'check', '⤵': 'play-next', '📻': 'radio', '💿': 'disc', '↗': 'share', '🗑': 'trash', '✎': 'edit',
   '−': 'minus', '🕘': 'clock', '⠿': 'grip', '⎋': 'logout', '🔄': 'sync', '⏹': 'stop', '♪': 'note', '♫': 'note',
+  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -15,6 +15,8 @@ const ROUTES = [
   [/^\/queue$/, pageQueue],
   [/^\/lyrics$/, pageLyrics],
   [/^\/stats$/, pageStats],
+  [/^\/admin(?:\/(\w+))?$/, pageAdmin],
+  [/^\/featured\/([\w-]+)$/, pageFeatured],
 ];
 
 function parseRoute() {
@@ -64,6 +66,7 @@ const CTX = {
   chart: (c) => ({ type: 'chart', id: c.id, name: c.name, route: `/chart/${c.id}`, color: c.color }),
   genre: (g) => ({ type: 'genre', id: g.id, name: g.name, route: `/genre/${g.id}`, color: g.color }),
   mix: (m) => ({ type: 'mix', id: String(m.n), name: m.name, route: `/mix/${m.n}`, art: m.artwork }),
+  featured: (f) => featuredCtx(f),
   search: (q) => ({ type: 'search', id: q, name: `Pencarian "${q}"`, route: `/search?q=${encodeURIComponent(q)}` }),
   section: (name) => ({ type: 'section', id: name, name }),
 };
@@ -119,6 +122,7 @@ function playRecentContext(c) {
   const fn = {
     playlist: () => playPlaylist(c.id), album: () => playAlbum(c.id), artist: () => playArtist(c.id),
     liked: () => playLiked(), chart: () => playChart(c.id), genre: () => playGenre(c.id), mix: () => playMix(c.id),
+    featured: () => playFeatured(c.id),
   }[c.type];
   fn?.();
 }
@@ -126,6 +130,7 @@ function playRecentContext(c) {
 function contextCover(c) {
   if (c.type === 'liked') return likedCover();
   if (c.type === 'playlist') { const p = getPlaylist(c.id); return p ? mosaicCover(p) : img(c.art, ''); }
+  if (c.type === 'featured') { const f = getFeatured(c.id); return f ? featuredCover(f) : img(c.art, ''); }
   if (c.color) return gradientCover(c.name.replace(/^Top 50 /, ''), c.color);
   return img(c.art, '');
 }
@@ -172,36 +177,38 @@ function pageHome(page) {
     el('button', { class: 'home-avatar account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
     el('img', { class: 'home-logo', src: 'icons/logo.svg', alt: '' }),
     el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })));
-  page.append(quickGrid());
-
+  const banner = announcementBanner();
+  if (banner) page.append(banner);
   const top = topArtistsForUser(6);
-  if (top.length) {
-    page.append(asyncSection('Mix harian kamu', dailyMixes, (mixes) => cardRow(mixes.map((m) => card({
+  const builders = {
+    quick: () => quickGrid(),
+    featured: () => featuredSection(),
+    mixes: () => (top.length ? asyncSection('Mix harian kamu', dailyMixes, (mixes) => cardRow(mixes.map((m) => card({
       art: mixCover(m), title: m.name, subtitle: m.desc,
       onclick: () => navigate(`/mix/${m.n}`),
       onplay: ctxPlay(`mix:${m.n}`, () => playMix(m.n)),
       ctx: `mix:${m.n}`,
-    }))), { hideOnEmpty: true, hideOnError: true, tall: true }));
-    page.append(section('Artis favoritmu', artistCards(top)));
-  }
-  if (state.history.length) {
-    page.append(section('Terakhir diputar', trackCards(state.history.slice(0, 15), CTX.section('Terakhir diputar'))));
-    page.append(asyncSection('Mungkin kamu suka', recommendations, (t) => trackCards(t, CTX.section('Mungkin kamu suka')),
-      { hideOnEmpty: true, hideOnError: true, tall: true }));
-  }
-  page.append(asyncSection('Top lagu Indonesia', () => chart('id'), (t) => trackCards(t.slice(0, 20), CTX.chart(CHARTS[0])),
-    { tall: true, more: { onclick: () => navigate('/chart/id') } }));
-  page.append(asyncSection('Album populer', () => topAlbums('id'), (a) => albumCards(a), { tall: true, hideOnError: true }));
-  page.append(section('Chart', cardRow(CHARTS.map((c) => card({
-    art: gradientCover(c.name.replace('Top 50 ', ''), c.color, 'Top 50'),
-    title: c.name, subtitle: 'Lagu terpopuler saat ini',
-    onclick: () => navigate(`/chart/${c.id}`),
-    onplay: ctxPlay(`chart:${c.id}`, () => playChart(c.id)),
-    ctx: `chart:${c.id}`,
-  })))));
-  page.append(asyncSection('Trending di Audius (lagu penuh gratis)', trendingAudius, (t) => trackCards(t, CTX.section('Trending Audius')), { tall: true }));
-  if (state.keys.jamendo) {
-    page.append(asyncSection('Populer di Jamendo', () => searchJamendo(''), (t) => trackCards(t, CTX.section('Populer di Jamendo')), { hideOnError: true, tall: true }));
+    }))), { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
+    artists: () => (top.length ? section('Artis favoritmu', artistCards(top)) : null),
+    recent: () => (state.history.length ? section('Terakhir diputar', trackCards(state.history.slice(0, 15), CTX.section('Terakhir diputar'))) : null),
+    recommend: () => (state.history.length ? asyncSection('Mungkin kamu suka', recommendations, (t) => trackCards(t, CTX.section('Mungkin kamu suka')),
+      { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
+    top: () => asyncSection('Top lagu Indonesia', () => chart('id'), (t) => trackCards(t.slice(0, 20), CTX.chart(CHARTS[0])),
+      { tall: true, more: { onclick: () => navigate('/chart/id') } }),
+    albums: () => asyncSection('Album populer', () => topAlbums('id'), (a) => albumCards(a), { tall: true, hideOnError: true }),
+    charts: () => (visibleCharts().length ? section('Chart', cardRow(visibleCharts().map((c) => card({
+      art: gradientCover(c.name.replace('Top 50 ', ''), c.color, 'Top 50'),
+      title: c.name, subtitle: 'Lagu terpopuler saat ini',
+      onclick: () => navigate(`/chart/${c.id}`),
+      onplay: ctxPlay(`chart:${c.id}`, () => playChart(c.id)),
+      ctx: `chart:${c.id}`,
+    })))) : null),
+    audius: () => asyncSection('Trending di Audius (lagu penuh gratis)', trendingAudius, (t) => trackCards(t, CTX.section('Trending Audius')), { tall: true }),
+    jamendo: () => (state.keys.jamendo ? asyncSection('Populer di Jamendo', () => searchJamendo(''), (t) => trackCards(t, CTX.section('Populer di Jamendo')), { hideOnError: true, tall: true }) : null),
+  };
+  for (const s of rc.home.sections) {
+    const node = s.on ? builders[s.id]?.() : null;
+    if (node) page.append(node);
   }
   if (!state.keys.youtube) {
     page.append(el('div', { class: 'info-box' },
@@ -213,7 +220,7 @@ function pageHome(page) {
 function quickGrid() {
   const items = [{ type: 'liked', id: '', name: 'Lagu yang Disukai', route: '/liked' },
     ...state.recentContexts.filter((c) => c.type !== 'liked' && (c.type !== 'playlist' || getPlaylist(c.id)))];
-  for (const c of CHARTS) if (items.length < 6 && !items.some((x) => x.type === 'chart' && x.id === c.id)) items.push(CTX.chart(c));
+  for (const c of visibleCharts()) if (items.length < 6 && !items.some((x) => x.type === 'chart' && x.id === c.id)) items.push(CTX.chart(c));
   return el('div', { class: 'quick-grid' }, items.slice(0, 8).map((c) => el('div', {
     class: 'quick', tabindex: '0', role: 'button', 'data-ctx': ctxKeyOf(c),
     onclick: () => navigate(c.route),
@@ -232,8 +239,8 @@ function pageSearch(page) {
   state.filter = state.route.params.get('f') || 'all';
   if (!q) {
     page.append(el('h1', { class: 'page-title', text: 'Jelajahi semua' }));
-    page.append(section('Chart', el('div', { class: 'genre-grid' }, CHARTS.map((c) => genreTile(c.name, c.color, `/chart/${c.id}`)))));
-    page.append(section('Genre', el('div', { class: 'genre-grid' }, GENRES.map((g) => genreTile(g.name, g.color, `/genre/${g.id}`)))));
+    if (visibleCharts().length) page.append(section('Chart', el('div', { class: 'genre-grid' }, visibleCharts().map((c) => genreTile(c.name, c.color, `/chart/${c.id}`)))));
+    if (visibleGenres().length) page.append(section('Genre', el('div', { class: 'genre-grid' }, visibleGenres().map((g) => genreTile(g.name, g.color, `/genre/${g.id}`)))));
     return;
   }
   page.append(filterTabs(q));
@@ -609,6 +616,7 @@ function pageLibrary(page) {
   page.append(el('div', { class: 'lib-head' },
     el('h1', { class: 'page-title', text: 'Koleksi Kamu' }),
     el('div', { class: 'lib-actions' },
+      el('a', { class: 'icon big', href: '#/admin', title: 'Panel Admin', 'aria-label': 'Panel Admin', 'data-admin-only': '', hidden: '' }, '🛡'),
       el('button', { class: 'icon big install-btn', 'data-act': 'install', title: 'Install aplikasi', 'aria-label': 'Install aplikasi', hidden: '' }, '⬇'),
       el('button', { class: 'icon big account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
       el('a', { class: 'icon big', href: '#/stats', title: 'Statistik kamu', 'aria-label': 'Statistik kamu' }, '📊'),
@@ -730,7 +738,7 @@ function pageStats(page) {
   }
   const topA = s.topArtists[0];
   const topT = s.topTracks[0];
-  const shareText = `${Math.round(s.sec / 60)} menit mendengarkan musik di ${APP_NAME}. Artis teratas: ${topA?.name}. Lagu teratas: ${topT?.track.title} — ${topT?.track.artist}.`;
+  const shareText = `${Math.round(s.sec / 60)} menit mendengarkan musik di ${brandName()}. Artis teratas: ${topA?.name}. Lagu teratas: ${topT?.track.title} — ${topT?.track.artist}.`;
   const wrapped = el('div', { class: 'wrapped' },
     el('div', { class: 'w-big' }, el('b', { text: Math.round(s.sec / 60).toLocaleString('id-ID') }), ' menit mendengarkan'),
     el('div', { class: 'w-grid' },

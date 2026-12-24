@@ -727,3 +727,110 @@ dialog[open] { animation: menu-in .2s var(--ease); }
   .bottom-nav a.active span { opacity: 1; }
   .bottom-nav a { transition: color .2s; font-weight: 600; }
 }
+
+/* =====================================================================
+   Panel Admin, pengumuman, maintenance, Pilihan Editor
+   ===================================================================== */
+.banner {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; margin: 0 0 20px;
+  background: linear-gradient(135deg, rgba(30, 215, 96, .18), rgba(25, 180, 201, .14)); border: 1px solid rgba(30, 215, 96, .3);
+  animation: page-in .4s var(--ease) both;
+}
+.banner.promo { background: linear-gradient(135deg, rgba(255, 79, 139, .22), rgba(255, 138, 0, .16)); border-color: rgba(255, 79, 139, .35); }
+.banner.warn { background: linear-gradient(135deg, rgba(255, 196, 0, .2), rgba(255, 120, 0, .14)); border-color: rgba(255, 196, 0, .4); }
+.banner-icon .ic { width: 22px; height: 22px; }
+.banner-text { flex: 1; font-weight: 600; }
+.banner-link { background: var(--text); color: #000; font-weight: 700; padding: 6px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+
+.maint { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at top, rgba(30, 215, 96, .25), transparent 60%), #0b0b0b; }
+.maint-box { text-align: center; max-width: 420px; }
+.maint-box img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 16px 40px rgba(20, 201, 139, .35); animation: float 3s ease-in-out infinite; }
+.maint-box h1 { font-size: 28px; margin: 20px 0 8px; }
+.maint-box p { color: var(--muted); margin-bottom: 20px; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+
+.fcover { position: relative; width: 100%; height: 100%; background: linear-gradient(135deg, var(--fc), #121212 140%); overflow: hidden; }
+.fcover > img, .fcover > .mosaic { width: 100%; height: 100%; object-fit: cover; display: grid; }
+.fcover-band {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 8% 9%; font-weight: 800; font-size: clamp(12px, 1.3vw, 17px); line-height: 1.15;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--fc) 85%, #000)); text-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+.ph-cover .fcover-band { font-size: 22px; }
+
+.admin-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.admin-head .page-title { margin: 4px 0; display: flex; align-items: center; gap: 10px; }
+.admin-head .page-title .ic { color: var(--accent); }
+.role-badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.role-badge.super { background: linear-gradient(90deg, #3cf58a, #19b4c9); color: #000; }
+.admin-tabs { position: sticky; top: 64px; z-index: 4; background: var(--bg); padding: 8px 0; margin-bottom: 8px; }
+.admin-body { display: grid; gap: 16px; max-width: 900px; }
+.admin-card { background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); border-radius: 14px; padding: 18px 20px; }
+.admin-card h2 { font-size: 18px; margin-bottom: 12px; }
+.admin-card h3 { font-size: 14px; color: var(--muted); margin: 16px 0 8px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.card-head h2 { margin: 0; }
+.field { display: grid; gap: 6px; margin-top: 14px; }
+.field-label { font-weight: 700; font-size: 14px; }
+.field input[type="text"], .field input[type="email"], .field textarea, .field select, .admin-page .finder-input {
+  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #3e3e3e; background: #1f1f1f; color: var(--text); font: inherit;
+}
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.admin-page label.check, .admin-card label.check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+input[type="color"] { width: 48px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.color-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .2); padding: 0; }
+.swatch:hover { transform: scale(1.12); border-color: #fff; }
+.admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.order-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.order-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.order-row > label, .order-row > .meta, .order-row > .feat-row { flex: 1; min-width: 0; }
+.order-row.off { opacity: .55; }
+.icon:disabled { opacity: .25; }
+.feat-row { display: flex; align-items: center; gap: 12px; }
+.feat-thumb { width: 52px; height: 52px; border-radius: 6px; overflow: hidden; flex: none; }
+.feat-thumb .fcover-band { display: none; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.ann-preview .banner { margin: 0; }
+
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat-card { border-radius: 14px; padding: 16px 18px; background: linear-gradient(135deg, rgba(30, 215, 96, .16), rgba(25, 180, 201, .08)); border: 1px solid rgba(30, 215, 96, .2); }
+.stat-card b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.stat-card span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.quota { height: 10px; border-radius: 10px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.quota-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent), #19b4c9); transition: width .6s var(--ease); }
+.quota-fill.high { background: linear-gradient(90deg, #ffb020, #ff4f4f); }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 18px; }
+.bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+.bar { width: 100%; max-width: 48px; min-height: 3px; border-radius: 8px 8px 3px 3px; background: linear-gradient(var(--accent), #14c98b); transition: height .6s var(--ease); }
+.bar-val { font-size: 12px; font-weight: 700; }
+.bar-day { font-size: 12px; color: var(--muted); }
+.user-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.user-list li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; }
+.user-list li:hover { background: rgba(255, 255, 255, .05); }
+.user-list img, .user-list .acc-icon { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.user-list .meta { flex: 1; }
+
+dialog.wide { width: min(720px, 94vw); max-height: 88vh; overflow-y: auto; }
+.fix-head { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.fix-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fix-row { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.fix-row img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; background: #222; }
+.fix-row .meta { flex: 1; }
+.fix-link { display: flex; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.fix-link .finder-input { margin: 0; flex: 1; }
+.primary.small { padding: 6px 14px; font-size: 13px; }
+#dlg-fix .ghost { margin: 4px 0 10px; display: inline-flex; align-items: center; gap: 6px; }
+.ghost { display: inline-flex; align-items: center; gap: 6px; }
+body.maint-admin .topbar::after {
+  content: 'MAINTENANCE AKTIF'; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #000; background: #ffc400; padding: 4px 10px; border-radius: 999px;
+}
+@media (max-width: 760px) {
+  .admin-tabs { top: 0; overflow-x: auto; flex-wrap: nowrap; }
+  .admin-tabs .tab { white-space: nowrap; }
+  .fix-row img { width: 72px; height: 40px; }
+  .fix-row { flex-wrap: wrap; }
+  .bars { height: 140px; gap: 6px; }
+}

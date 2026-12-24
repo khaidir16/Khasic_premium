@@ -46,7 +46,7 @@ window.addEventListener('popstate', () => {
 function contextLabel() {
   if (state.fromUserQueue) return { name: 'Antrian', route: '/queue' };
   const c = state.context;
-  return c ? { name: c.name, route: c.route } : { name: APP_NAME, route: null };
+  return c ? { name: c.name, route: c.route } : { name: brandName(), route: null };
 }
 
 function renderNowPlaying() {

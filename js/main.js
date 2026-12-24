@@ -213,7 +213,7 @@ function updateNowPlaying() {
     b.disabled = !t;
   }
   document.body.classList.toggle('has-track', !!t);
-  document.title = t ? `${t.title} • ${APP_NAME}` : APP_NAME;
+  document.title = t ? `${t.title} • ${brandName()}` : brandName();
   if (npOpen) {
     $('#np-source').textContent = playbackLabel();
     $('#np-big-like').classList.toggle('on', !!t && isLiked(t));
@@ -256,6 +256,7 @@ const ACTIONS = {
   forward: () => history.forward(),
   account: (e, b) => openAccountMenu(b),
   install: () => installApp(),
+  'close-dialog': (e, b) => b.closest('dialog')?.close(),
 };
 
 /* ---------- Install sebagai aplikasi (PWA) ---------- */
@@ -405,7 +406,15 @@ function init() {
   on('queue', () => { if (routeName() === 'queue') renderRoute({ keepScroll: true }); });
   on('account', () => {
     updateAccountUI();
-    if (routeName() === 'library') renderRoute({ keepScroll: true });
+    updateMaintenance();
+    if (['library', 'admin', 'featured'].includes(routeName())) renderRoute({ keepScroll: true });
+  });
+  on('config', () => {
+    updateNowPlaying();
+    if (['home', 'search'].includes(routeName())) renderRoute({ keepScroll: true });
+  });
+  on('featured', () => {
+    if (['home', 'featured'].includes(routeName()) || state.route.path === '/admin/editor') renderRoute({ keepScroll: true });
   });
   on('library', () => {
     schedulePush();

@@ -10,8 +10,13 @@ const SYNC_DOCS = {
   albums: { field: 'savedAlbums', storeKey: 'savedAlbums', id: (x) => x.id },
 };
 
+const SUPERADMIN_EMAIL = 'ammuparocca@gmail.com';
+
 const cloud = {
   enabled: !!window.FIREBASE_CONFIG?.projectId,
+  isAdmin: false,
+  isSuper: false,
+  adminEmails: [],
   db: null,
   auth: null,
   user: null,
@@ -49,6 +54,7 @@ function initCloud() {
     }
     cloud.auth.getRedirectResult().catch((err) => toast(authErrorMessage(err)));
     cloud.auth.onAuthStateChanged(onUserChanged);
+    watchPublicData();
     return true;
   })().catch((err) => {
     console.warn(err);
@@ -98,6 +104,12 @@ async function onUserChanged(user) {
   cloud.unsubs = [];
   cloud.lastPushed = {};
   cloud.user = user ? { uid: user.uid, name: user.displayName || user.email, email: user.email, photo: user.photoURL } : null;
+  cloud.isAdmin = false;
+  cloud.isSuper = false;
+  if (user) {
+    await checkAdmin();
+    saveProfile(user);
+  }
   emit('account');
   if (!user) return;
   try {
@@ -207,6 +219,7 @@ function openAccountMenu(anchor) {
   if (!cloud.enabled) return toast('Fitur akun belum aktif (Firebase belum diatur).');
   if (!cloud.user) return signIn();
   openMenu([
+    cloud.isAdmin ? { icon: '🛡', label: cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', action: () => navigate('/admin') } : null,
     { icon: '🔄', label: 'Sinkronkan sekarang', action: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) },
     { icon: '⎋', label: 'Keluar', action: signOut },
   ], anchor, { label: cloud.user.email || cloud.user.name, title: cloud.user.name, subtitle: cloud.user.email, art: cloud.user.photo });
@@ -222,4 +235,63 @@ function updateAccountUI() {
     b.title = u ? `Akun: ${u.email || u.name}` : 'Masuk dengan Google untuk sinkron antar perangkat';
     b.hidden = !cloud.enabled;
   }
+  for (const b of $$('[data-admin-only]')) b.hidden = !cloud.isAdmin;
+}
+
+/* ---------- Admin ---------- */
+
+async function checkAdmin() {
+  const email = (cloud.user?.email || '').toLowerCase();
+  cloud.isSuper = email === SUPERADMIN_EMAIL;
+  try {
+    // Dokumen ini hanya bisa dibaca admin (dijaga firestore.rules)
+    const snap = await cloud.db.collection('config').doc('admins').get();
+    cloud.adminEmails = snap.exists ? snap.data().emails || [] : [];
+    cloud.isAdmin = true;
+  } catch {
+    cloud.adminEmails = [];
+    cloud.isAdmin = cloud.isSuper;
+  }
+}
+
+function saveProfile(user) {
+  const ref = cloud.db.collection('users').doc(user.uid);
+  ref.set({
+    name: user.displayName || '', email: user.email || '', photo: user.photoURL || '',
+    lastSeen: Date.now(), created: user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : Date.now(),
+  }, { merge: true }).catch(() => {});
+}
+
+/* ---------- Data publik real-time: pengaturan global & playlist editor ---------- */
+
+function watchPublicData() {
+  cloud.db.collection('config').doc('app').onSnapshot((snap) => {
+    applyRemoteConfig(snap.exists ? snap.data() : {});
+  }, () => applyRemoteConfig({}));
+  cloud.db.collection('featured').onSnapshot((qs) => {
+    state.featured = qs.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || (b.updated || 0) - (a.updated || 0));
+    state.featuredLoaded = true;
+    emit('featured');
+  }, (err) => console.warn('featured', err));
+}
+
+/* ---------- Statistik global (untuk Panel Admin) ---------- */
+
+const todayId = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // tanggal WIB
+
+function recordPlay(t) {
+  if (!cloud.db) return;
+  const inc = firebase.firestore.FieldValue.increment(1);
+  cloud.db.collection('statDaily').doc(todayId()).set({ plays: inc }, { merge: true }).catch(() => {});
+  if (!/^[\w:.-]{1,120}$/.test(keyOf(t))) return;
+  cloud.db.collection('statTracks').doc(keyOf(t)).set({
+    count: inc, title: String(t.title || '').slice(0, 200), artist: String(t.artist || '').slice(0, 200),
+    artwork: String(t.artwork || '').slice(0, 500), last: Date.now(),
+  }, { merge: true }).catch(() => {});
+}
+
+function recordYtSearch() {
+  if (!cloud.db) return;
+  cloud.db.collection('statDaily').doc(todayId()).set({ yt: firebase.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {});
 }
