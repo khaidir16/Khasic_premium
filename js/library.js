@@ -177,6 +177,7 @@ function trackListening() {
     state.plays.push(listen.entry);
     recordPlay(t);
     scheduleBadgeCheck();
+    publishTaste();
     if (state.plays.length > 2000) state.plays.splice(0, state.plays.length - 2000);
     playsDirty = true;
   }

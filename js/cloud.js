@@ -189,6 +189,7 @@ async function onUserChanged(user) {
     saveProfile(user);
     ensurePublicProfile(user);
     publishBadges();
+    publishTaste();
   }
   emit('account');
   watchFriends();

@@ -18,6 +18,8 @@ const ROUTES = [
   [/^\/badges$/, pageBadges],
   [/^\/foryou$/, pageForYou],
   [/^\/releases$/, pageReleases],
+  [/^\/blend$/, pageBlendPicker],
+  [/^\/blend\/([\w-]+)$/, pageBlend],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
   [/^\/radio(?:\/([\w-]+))?$/, pageRadio],
@@ -133,7 +135,7 @@ function playRecentContext(c) {
   const fn = {
     playlist: () => playPlaylist(c.id), album: () => playAlbum(c.id), artist: () => playArtist(c.id),
     liked: () => playLiked(), chart: () => playChart(c.id), genre: () => playGenre(c.id), mix: () => playMix(c.id),
-    featured: () => playFeatured(c.id), foryou: () => playForYou(), releases: () => playRadar(),
+    featured: () => playFeatured(c.id), foryou: () => playForYou(), releases: () => playRadar(), blend: () => playBlend(c.id),
   }[c.type];
   fn?.();
 }

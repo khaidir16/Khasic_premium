@@ -25,8 +25,13 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if true;
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'photo', 'nowPlaying', 'shareActivity', 'updated', 'badges'])
-        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 40));
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'nowPlaying', 'shareActivity', 'updated', 'badges', 'taste'])
+        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 40))
+        // Selera musik untuk Blend: maks. 30 lagu & 10 artis
+        && (!('taste' in request.resource.data) || (request.resource.data.taste is map
+          && request.resource.data.taste.keys().hasOnly(['at', 'tracks', 'artists'])
+          && request.resource.data.taste.tracks is list && request.resource.data.taste.tracks.size() <= 30
+          && request.resource.data.taste.artists is list && request.resource.data.taste.artists.size() <= 10));
       allow delete: if signedIn() && request.auth.uid == uid;
       match /followers/{fid} {
         allow read: if true;

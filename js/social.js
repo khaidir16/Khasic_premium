@@ -35,6 +35,7 @@ function setShareActivity(on) {
   state.shareActivity = on;
   store.set('shareActivity', on);
   publishNowPlaying();
+  publishTaste(true);
 }
 
 /* ---------- Ikuti teman ---------- */
@@ -175,6 +176,7 @@ async function pageProfile(page, uid) {
   const np = p.nowPlaying;
   page.append(content(
     el('div', { class: 'action-bar' }, followBtn,
+      mine ? null : el('a', { class: 'ghost', href: `#/blend/${uid}` }, '♫', ' Blend'),
       el('button', { class: 'ghost', onclick: () => shareLink(`Profil ${p.name} di ${brandName()}`, shareUrl(`/u/${uid}`)) }, '↗', ' Bagikan profil'),
       mine ? el('a', { class: 'ghost', href: '#/friends' }, '👥', ' Aktivitas teman') : null),
     mine ? accountSection() : null,
@@ -456,6 +458,7 @@ function accountSection() {
   return el('div', {}, section('Akun', el('div', { class: 'acct-grid' },
     cloud.isAdmin ? accountTile('🛡', cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', { href: '/admin', cls: 'accent' }) : null,
     accountTile('👥', 'Aktivitas teman', { href: '/friends' }),
+    accountTile('♫', 'Blend dengan teman', { href: '/blend' }),
     accountTile('🎧', jamActive() ? 'Buka Dengar Bareng' : 'Dengar Bareng', { onclick: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) }),
     accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
     accountTile('🏅', 'Pencapaian', { href: '/badges' }),
