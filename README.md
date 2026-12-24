@@ -29,7 +29,8 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
 - **Menu ⋯ / klik kanan** per lagu: tambah ke playlist, simpan, putar berikutnya, tambah ke antrian, radio lagu, buka artis/album, bagikan
 - **Antrian ala Spotify**: "Berikutnya di antrian" (manual, diputar lebih dulu) dan "Berikutnya dari: …", ubah urutan, hapus, kosongkan
 - **Layar Sedang Diputar** layar penuh (warna dinamis, lirik), dibuka dari mini-player
-- **Ukuran video YouTube**: *Kecil* (bawaan, 200×200, sampul album tetap tampil) atau *Besar* (16:9 / mengisi tempat sampul);
+- **Ukuran video YouTube**: *Kecil* (bawaan, 200×200) atau *Besar* (16:9) untuk video mengambang; di layar Sedang Diputar
+  video selalu memenuhi tempat sampul;
   ganti lewat tombol di atas video atau di Pengaturan
 - **Lirik berjalan** (tersinkron, baris aktif menyala, klik baris = lompat) dari LRCLIB
 - Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa, kontrol media lockscreen

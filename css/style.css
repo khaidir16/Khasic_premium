@@ -429,7 +429,7 @@ body.video-large .yt-wrap:not(.in-np):not(.in-karaoke) { width: 480px; height: 2
   box-shadow: 0 16px 48px rgba(0, 0, 0, .5); min-width: 200px; min-height: 200px;
 }
 .np-art-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-body.yt-on.video-large .np-art-slot img { visibility: hidden; }
+body.yt-on .np-art-slot img { visibility: hidden; }
 .np-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .np-info .title { font-size: 24px; font-weight: 800; }
 .np-info .artist { font-size: 16px; }

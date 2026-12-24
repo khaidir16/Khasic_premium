@@ -137,20 +137,15 @@ function updateVideoSizeUI() {
   positionYouTube();
 }
 
-// Di layar "Sedang Diputar": mode Besar = video di posisi sampul; mode Kecil = sampul tetap tampil dan
-// video 200×200 di pojok kanan bawah sampul (tetap terlihat, tidak tertutup apa pun).
 function positionYouTube() {
   const wrap = $('#yt-wrap');
   const slot = $('#np-art-slot');
   if (npOpen && isYouTube() && slot) {
+    // Di layar Sedang Diputar video selalu memenuhi tempat sampul (pilihan Kecil/Besar hanya untuk video mengambang)
     const r = slot.getBoundingClientRect();
-    const large = state.videoSize === 'large';
-    const w = large ? Math.max(YT_MIN, r.width) : YT_MIN;
-    const h = large ? Math.max(YT_MIN, r.height) : YT_MIN;
-    const left = large ? r.left : Math.max(r.left, r.right - w - 12);
-    const top = large ? r.top : Math.max(r.top, r.bottom - h - 12);
     Object.assign(wrap.style, {
-      left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto',
+      left: `${r.left}px`, top: `${r.top}px`, width: `${Math.max(YT_MIN, r.width)}px`, height: `${Math.max(YT_MIN, r.height)}px`,
+      right: 'auto', bottom: 'auto',
     });
     wrap.classList.add('in-np');
   } else {
