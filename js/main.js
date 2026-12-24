@@ -205,7 +205,7 @@ function setupSearch() {
 
 function updateNowPlaying() {
   const t = state.current;
-  $('#bar-art').src = t?.artwork || PLACEHOLDER_ART;
+  $('#bar-art').src = artUrl(t?.artwork, 160) || PLACEHOLDER_ART;
   $('#bar-title').textContent = t ? t.title : 'Belum ada lagu';
   const sub = $('#bar-artist');
   if (t) {
@@ -271,6 +271,7 @@ const ACTIONS = {
   'story-close': () => closeWrapped(),
   wrapped: () => openWrapped(),
   jam: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()),
+  'video-size': () => setVideoSize(state.videoSize === 'large' ? 'small' : 'large'),
 };
 
 /* ---------- Install sebagai aplikasi (PWA) ---------- */
@@ -334,7 +335,7 @@ function setupPwa() {
     toast('MusikKu berhasil di-install 🎉');
   });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW', err));
+    afterLoad(() => navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW', err)));
   }
   updateInstallUI();
 }
@@ -357,11 +358,23 @@ function openSettings() {
   $('#key-jamendo').value = state.keys.jamendo;
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
+  for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
   updatePushUI();
   $('#settings').showModal();
 }
 
 /* ---------- Inisialisasi ---------- */
+
+// Jalankan setelah event load halaman (maks. menunggu `maxWait` ms). Pekerjaan berat yang tidak dibutuhkan
+// untuk tampilan pertama ditunda agar halaman cepat "selesai dimuat" (Safari iPhone menunggu ini saat
+// "Tambahkan ke Layar Utama").
+function afterLoad(fn, maxWait = Infinity) {
+  let done = false;
+  const run = () => { if (!done) { done = true; setTimeout(fn, 0); } };
+  if (document.readyState === 'complete') return run();
+  addEventListener('load', run, { once: true });
+  if (maxWait !== Infinity) setTimeout(run, maxWait);
+}
 
 function init() {
   watchIcons();
@@ -380,6 +393,7 @@ function init() {
     state.keys.youtube = $('#key-youtube').value.trim();
     state.keys.jamendo = $('#key-jamendo').value.trim();
     state.autoplay = $('#opt-autoplay').checked;
+    setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
     if ($('#opt-activity').checked !== state.shareActivity) setShareActivity($('#opt-activity').checked);
     store.set('ytKey', state.keys.youtube);
     store.set('jamendoId', state.keys.jamendo);
@@ -505,6 +519,7 @@ function init() {
   updateNowPlaying();
   updateModeButtons();
   updateSleepUI();
+  updateVideoSizeUI();
   renderSidebarLibrary();
   handleAuthReturn();
   renderRoute();
@@ -516,8 +531,13 @@ function init() {
   setupStory();
   if (!SpeechRec) $('#mic-btn')?.remove();
   updateAccountUI();
-  initCloud();
-  loadYouTubeApi();
+  afterLoad(initCloud, 5000);
+  // Siapkan player YouTube saat pengguna mulai berinteraksi (biasanya sebelum memilih lagu)
+  const warmYouTube = () => {
+    for (const ev of ['pointerdown', 'keydown']) removeEventListener(ev, warmYouTube, true);
+    afterLoad(() => { if (state.keys.youtube) loadYouTubeApi(); });
+  };
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, warmYouTube, true);
   setInterval(tick, 250);
 }
 

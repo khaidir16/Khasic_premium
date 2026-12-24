@@ -62,6 +62,7 @@ const state = {
   volume: store.get('volume', 80),
   muted: false,
   autoplay: store.get('autoplay', true),
+  videoSize: store.get('videoSize', 'small') === 'large' ? 'large' : 'small',
   sleep: null, // { at: timestamp } | { eot: true }
   keys: {
     youtube: store.get('ytKey', '') || window.MUSIKKU_CONFIG?.youtubeKey || '',
@@ -149,8 +150,15 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function img(src, cls = 'art') {
-  return el('img', { class: cls, src: src || PLACEHOLDER_ART, alt: '', loading: 'lazy', onerror: useFallbackArt });
+// Sampul Apple (mzstatic) bisa diminta dalam ukuran & format apa pun. PNG 600×600 bisa >700 KB per gambar,
+// jadi selalu minta JPG seukuran tampilannya (membuat halaman jauh lebih cepat selesai dimuat di HP).
+function artUrl(url, size = 600) {
+  if (typeof url !== 'string' || !url.includes('mzstatic.com/')) return url;
+  return url.replace(/\/\d+x\d+bb(?:-\d+)?\.(?:png|jpe?g|webp)$/i, `/${size}x${size}bb.jpg`);
+}
+
+function img(src, cls = 'art', size = cls.split(' ').includes('art') ? 160 : 400) {
+  return el('img', { class: cls, src: artUrl(src, size) || PLACEHOLDER_ART, alt: '', loading: 'lazy', decoding: 'async', onerror: useFallbackArt });
 }
 
 function useFallbackArt(e) {
@@ -229,7 +237,7 @@ function dominantColor(url) {
       }
     };
     im.onerror = () => resolve(DEFAULT_COLOR);
-    im.src = url.replace(/\/\d+x\d+bb\./, '/100x100bb.');
+    im.src = artUrl(url, 100);
   });
   colorCache.set(url, p);
   return p;
@@ -261,6 +269,7 @@ const ICONS = {
   'vol-low': '<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
   mute: '<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',

@@ -53,12 +53,12 @@ function openWrapped(days = statsDays) {
       el('p', { class: 'st-p', text: minutesComparison(min) }),
       el('p', { class: 'st-p dim', text: `${s.plays.toLocaleString('id-ID')} lagu diputar • ${s.topArtists.length} artis berbeda` })] },
     topA && { bg: 'linear-gradient(160deg,#ff8a00,#e8115b)', body: [
-      label('Artis teratasmu'), img(topA.artwork, 'st-art round'), big(topA.name, 'lg'),
+      label('Artis teratasmu'), img(topA.artwork, 'st-art round', 600), big(topA.name, 'lg'),
       el('p', { class: 'st-p', text: `${topA.count}× diputar • ${fmtTotal(topA.sec)}` })] },
     { bg: 'linear-gradient(160deg,#148a08,#1e3264)', body: [
       label('Top 5 artis'), rank(s.topArtists.slice(0, 5).map((a) => ({ title: a.name, sub: `${a.count}× diputar`, artwork: a.artwork, round: true })))] },
     topT && { bg: 'linear-gradient(160deg,#19b4c9,#7c5cff)', body: [
-      label('Lagu yang paling sering kamu putar'), img(topT.track.artwork, 'st-art'), big(topT.track.title, 'lg'),
+      label('Lagu yang paling sering kamu putar'), img(topT.track.artwork, 'st-art', 600), big(topT.track.title, 'lg'),
       el('p', { class: 'st-p', text: `${topT.track.artist} • ${topT.count}× diputar` })] },
     { bg: 'linear-gradient(160deg,#dc148c,#1e3264)', body: [
       label('Top 5 lagu'), rank(s.topTracks.slice(0, 5).map((x) => ({ title: x.track.title, sub: `${x.track.artist} • ${x.count}×`, artwork: x.track.artwork })))] },
@@ -166,7 +166,7 @@ function loadImg(src) {
     im.crossOrigin = 'anonymous';
     im.onload = () => resolve(im);
     im.onerror = () => resolve(null);
-    im.src = src;
+    im.src = artUrl(src, 600);
   });
 }
 

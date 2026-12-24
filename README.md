@@ -28,7 +28,9 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
 **Pemutar**
 - **Menu ⋯ / klik kanan** per lagu: tambah ke playlist, simpan, putar berikutnya, tambah ke antrian, radio lagu, buka artis/album, bagikan
 - **Antrian ala Spotify**: "Berikutnya di antrian" (manual, diputar lebih dulu) dan "Berikutnya dari: …", ubah urutan, hapus, kosongkan
-- **Layar Sedang Diputar** layar penuh (warna dinamis, video YouTube di posisi sampul, lirik), dibuka dari mini-player
+- **Layar Sedang Diputar** layar penuh (warna dinamis, lirik), dibuka dari mini-player
+- **Ukuran video YouTube**: *Kecil* (bawaan, 200×200, sampul album tetap tampil) atau *Besar* (16:9 / mengisi tempat sampul);
+  ganti lewat tombol di atas video atau di Pengaturan
 - **Lirik berjalan** (tersinkron, baris aktif menyala, klik baris = lompat) dari LRCLIB
 - Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa, kontrol media lockscreen
 - Tombol **Kembali/Maju** (router berbasis URL; tombol back Android ikut berfungsi)
@@ -109,7 +111,11 @@ Pengujian lokal dengan Firebase Emulator: isi `emulator: '127.0.0.1'` di konfigu
 
 ## Aturan penting (ToS / hak cipta)
 - Jangan mengunduh/rip audio YouTube; selalu putar lewat player resmi.
-- Player YouTube harus tetap terlihat (min. 200×200 px), tidak boleh disembunyikan atau diputar di latar belakang.
+- Player YouTube harus tetap terlihat (min. 200×200 px), tidak boleh disembunyikan, ditutupi, diputar di latar belakang,
+  atau dibuat "audio saja"; tautan/logo YouTube di dalam player (mis. "Watch on YouTube") tidak boleh dihapus.
+- Kecepatan muat: sampul Apple selalu diminta sebagai JPG seukuran tampilan (`artUrl()`), player YouTube dimuat saat
+  dibutuhkan, dan Firebase/service worker dimulai setelah halaman selesai dimuat (Safari iPhone menunggu ini saat
+  "Tambahkan ke Layar Utama").
 - iTunes Search API dibatasi ±20 permintaan/menit; aplikasi memakai debounce & cache.
 
 ## Struktur

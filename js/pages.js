@@ -412,7 +412,7 @@ function pageArtist(page, id) {
     };
     renderPop();
 
-    head.replaceWith(pageHeader({ cover: img(art, ''), round: true, kind: 'Artis', title: info.name, meta: [info.genre] }));
+    head.replaceWith(pageHeader({ cover: img(art, '', 600), round: true, kind: 'Artis', title: info.name, meta: [info.genre] }));
     page.append(content(
       actionBar({
         ctxKey: `artist:${id}`,
@@ -471,7 +471,7 @@ function pageAlbum(page, id) {
     const date = album.date ? new Date(album.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
     head.replaceWith(pageHeader({
-      cover: img(album.artwork, ''), kind: album.type, title: album.name,
+      cover: img(album.artwork, '', 600), kind: album.type, title: album.name,
       meta: [album.artistId ? linkEl(album.artist, `/artist/${album.artistId}`, 'link strong') : album.artist,
         ` • ${album.year} • ${tracks.length} lagu, ${fmtTotal(dur)}`],
     }));

@@ -75,7 +75,8 @@ h1, h2, h3 { margin: 0; }
   position: relative; overflow-y: auto; background: var(--bg); border-radius: var(--radius);
   --hdr: #535353;
 }
-body.yt-on .page { padding-bottom: 240px; }
+body.yt-on .page { padding-bottom: 260px; }
+body.yt-on.video-large .page { padding-bottom: 330px; }
 
 .topbar {
   position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 16px;
@@ -370,14 +371,26 @@ body.yt-on .page { padding-bottom: 240px; }
 .extras #volume { width: 100px; }
 input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 
-/* Kotak YouTube: tidak boleh disembunyikan saat memutar */
+/* Kotak YouTube: tidak boleh disembunyikan/ditutupi saat memutar; minimal 200×200 (aturan YouTube) */
 .yt-wrap {
   position: fixed; right: 16px; bottom: calc(var(--player-h) + 16px);
-  width: 356px; height: 200px; border-radius: 10px; overflow: hidden;
+  width: 200px; height: 200px; border-radius: 10px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, .6); background: #000; z-index: 9;
 }
+body.video-large .yt-wrap:not(.in-np):not(.in-karaoke) { width: 480px; height: 270px; }
+.yt-frame { width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
 .yt-wrap.in-np { z-index: 45; border-radius: 8px; }
 .yt-wrap iframe { width: 100%; height: 100%; display: block; }
+/* Tombol ukuran berada DI ATAS kotak video (di luar player), bukan menimpa player */
+.yt-size {
+  position: absolute; right: 0; bottom: calc(100% + 6px); display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(24, 24, 24, .94); color: var(--text); font: inherit; font-size: 12px; font-weight: 700;
+  white-space: nowrap; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+}
+.yt-size:hover { background: #2a2a2a; }
+.yt-size .ic { width: 14px; height: 14px; }
+.yt-wrap.in-np .yt-size, .yt-wrap.in-karaoke .yt-size { display: none; }
 .bottom-nav { display: none; }
 
 /* ---------- Layar Sedang Diputar ---------- */
@@ -395,7 +408,7 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
   box-shadow: 0 16px 48px rgba(0, 0, 0, .5); min-width: 200px; min-height: 200px;
 }
 .np-art-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-body.yt-on .np-art-slot img { visibility: hidden; }
+body.yt-on.video-large .np-art-slot img { visibility: hidden; }
 .np-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .np-info .title { font-size: 24px; font-weight: 800; }
 .np-info .artist { font-size: 16px; }
@@ -452,6 +465,13 @@ dialog input[type="text"], dialog textarea {
 }
 dialog input[type="text"]:focus, dialog textarea:focus { outline: none; border-color: #727272; background: #333; }
 dialog label.check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.opt-video { margin-top: 16px; font-size: 14px; }
+.opt-video small { display: block; margin-top: 6px; }
+.seg { display: flex; width: fit-content; margin-top: 8px; padding: 3px; gap: 2px; border-radius: 999px; background: #3e3e3e; }
+dialog .seg label { margin: 0; padding: 6px 18px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--text); color: #000; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 dialog small { color: var(--muted); }
 dialog a { color: var(--accent); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
@@ -476,7 +496,8 @@ dialog a { color: var(--accent); }
   .sidebar { display: none; }
   .main { border-radius: 0; }
   .page { padding-bottom: 80px; }
-  body.yt-on .page { padding-bottom: 300px; }
+  body.yt-on .page { padding-bottom: 310px; }
+  body.yt-on.video-large .page { padding-bottom: calc(max(200px, min(480px, 100vw - 16px) * .5625) + 116px); }
   .page.padded { padding: 0 16px 96px; }
   .topbar { padding: 8px 16px; height: 56px; gap: 10px; }
   .history-btns [data-act=forward] { display: none; }
@@ -547,7 +568,8 @@ dialog a { color: var(--accent); }
   .bottom-nav a.active { color: var(--text); }
   .bottom-nav a.active span { filter: none; }
 
-  .yt-wrap { right: 8px; width: min(356px, calc(100vw - 16px)); bottom: calc(var(--player-h) + 12px); }
+  .yt-wrap { right: 8px; bottom: calc(var(--player-h) + 12px); }
+  body.video-large .yt-wrap:not(.in-np):not(.in-karaoke) { width: min(480px, calc(100vw - 16px)); height: max(200px, calc(min(480px, 100vw - 16px) * .5625)); }
   #toast { bottom: calc(var(--player-h) + 16px); }
   .lyrics-page { margin-top: -56px; padding-top: 56px; }
   .lyrics-head { padding: 12px 16px 0; }

@@ -16,7 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="MusikKu">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -63,7 +64,10 @@
   </div>
 
   <!-- Player YouTube harus tetap terlihat (min. 200×200 px) sesuai ketentuan YouTube -->
-  <div id="yt-wrap" class="yt-wrap hidden"><div id="yt-player"></div></div>
+  <div id="yt-wrap" class="yt-wrap hidden">
+    <div class="yt-frame"><div id="yt-player"></div></div>
+    <button class="yt-size" data-act="video-size" type="button"></button>
+  </div>
 
   <div id="jam-bar" class="jam-bar" hidden></div>
 
@@ -191,6 +195,15 @@
         <input id="key-jamendo" type="text" autocomplete="off" placeholder="mis. a1b2c3d4">
       </label>
       <small>Gratis dari <a href="https://devportal.jamendo.com/" target="_blank" rel="noopener">devportal.jamendo.com</a>.</small>
+      <div class="opt-video">
+        <b>Ukuran video YouTube</b>
+        <div class="seg" role="radiogroup" aria-label="Ukuran video YouTube">
+          <label><input type="radio" name="opt-video" value="small"> Kecil</label>
+          <label><input type="radio" name="opt-video" value="large"> Besar</label>
+        </div>
+        <small>Lagu penuh diputar lewat player resmi YouTube. Aturan YouTube mewajibkan player tetap terlihat
+          (minimal 200×200 piksel), jadi tidak bisa disembunyikan. Pilih <b>Kecil</b> agar videonya tidak mengganggu.</small>
+      </div>
       <label class="check">
         <input id="opt-autoplay" type="checkbox">
         Putar otomatis lagu serupa saat antrian habis

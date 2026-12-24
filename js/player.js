@@ -32,7 +32,12 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
+// Player YouTube (±1,5 MB) baru dimuat saat dibutuhkan agar halaman cepat selesai dimuat.
+// Di iPhone, "Tambahkan ke Layar Utama" menunggu halaman selesai dimuat.
+let ytApiRequested = false;
 function loadYouTubeApi() {
+  if (ytApiRequested) return;
+  ytApiRequested = true;
   document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api' }));
 }
 
@@ -110,15 +115,42 @@ function showYouTube(show) {
   positionYouTube();
 }
 
-// Di layar "Sedang Diputar", video YouTube ditempatkan di posisi sampul (tetap terlihat sesuai aturan YouTube)
+/* Ukuran video: "Kecil" (bawaan) = 200×200, ukuran minimum player menurut aturan YouTube; "Besar" = 16:9.
+   Player tidak boleh disembunyikan/ditutupi, jadi pilihan ini hanya mengubah ukurannya. */
+const YT_MIN = 200;
+
+function setVideoSize(size) {
+  if (size !== 'small' && size !== 'large') return;
+  state.videoSize = size;
+  store.set('videoSize', size);
+  updateVideoSizeUI();
+}
+
+function updateVideoSizeUI() {
+  const large = state.videoSize === 'large';
+  document.body.classList.toggle('video-large', large);
+  const b = $('#yt-wrap .yt-size');
+  if (b) {
+    b.replaceChildren(icon(large ? 'shrink' : 'expand'), el('span', { text: large ? 'Perkecil video' : 'Perbesar video' }));
+    b.title = large ? 'Perkecil video' : 'Perbesar video';
+  }
+  positionYouTube();
+}
+
+// Di layar "Sedang Diputar": mode Besar = video di posisi sampul; mode Kecil = sampul tetap tampil dan
+// video 200×200 di pojok kanan bawah sampul (tetap terlihat, tidak tertutup apa pun).
 function positionYouTube() {
   const wrap = $('#yt-wrap');
   const slot = $('#np-art-slot');
   if (npOpen && isYouTube() && slot) {
     const r = slot.getBoundingClientRect();
+    const large = state.videoSize === 'large';
+    const w = large ? Math.max(YT_MIN, r.width) : YT_MIN;
+    const h = large ? Math.max(YT_MIN, r.height) : YT_MIN;
+    const left = large ? r.left : Math.max(r.left, r.right - w - 12);
+    const top = large ? r.top : Math.max(r.top, r.bottom - h - 12);
     Object.assign(wrap.style, {
-      left: `${r.left}px`, top: `${r.top}px`, width: `${Math.max(200, r.width)}px`,
-      height: `${Math.max(200, r.height)}px`, right: 'auto', bottom: 'auto',
+      left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, right: 'auto', bottom: 'auto',
     });
     wrap.classList.add('in-np');
   } else {
@@ -229,8 +261,10 @@ function startPlayback(autoplay) {
   if (pb.kind === 'yt') {
     showYouTube(true);
     const id = pb.ids[pb.i];
-    if (!ytReady) pendingYT = { id, autoplay };
-    else if (autoplay) ytPlayer.loadVideoById(id);
+    if (!ytReady) {
+      pendingYT = { id, autoplay };
+      loadYouTubeApi();
+    } else if (autoplay) ytPlayer.loadVideoById(id);
     else ytPlayer.cueVideoById(id);
   } else {
     showYouTube(false);
@@ -559,7 +593,7 @@ function updateMediaSession() {
     title: t.title,
     artist: t.artist,
     album: t.album || SOURCE_LABEL[t.source],
-    artwork: t.artwork ? [{ src: t.artwork, sizes: '600x600' }] : [],
+    artwork: t.artwork ? [{ src: artUrl(t.artwork, 600), sizes: '600x600' }] : [],
   });
 }
 

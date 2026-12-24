@@ -55,13 +55,13 @@ function renderNowPlaying() {
   if (!t) return closeNowPlaying();
   const ctx = contextLabel();
   $('#np-ctx-name').replaceChildren(ctx.route ? linkEl(ctx.name, ctx.route) : el('span', { text: ctx.name }));
-  $('#np-big-art').src = t.artwork || PLACEHOLDER_ART;
+  $('#np-big-art').src = artUrl(t.artwork, 600) || PLACEHOLDER_ART;
   $('#np-big-title').textContent = t.title;
   $('#np-big-artist').replaceChildren(artistLink(t));
   $('#np-big-like').classList.toggle('on', isLiked(t));
   $('#np-source').textContent = playbackLabel();
   dominantColor(t.artwork).then((c) => $('#np').style.setProperty('--np', c));
-  $('#np').style.setProperty('--np-img', t.artwork ? `url("${t.artwork}")` : 'none');
+  $('#np').style.setProperty('--np-img', t.artwork ? `url("${artUrl(t.artwork, 600)}")` : 'none');
   mountLyrics($('#np-lyrics-body'), { compact: true });
   positionYouTube();
 }

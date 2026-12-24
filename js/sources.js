@@ -1,7 +1,7 @@
 'use strict';
 /* Sumber data: katalog iTunes, chart, genre, album, artis, Audius, Jamendo, YouTube, lirik */
 
-const bigArt = (url, size = 600) => (url ? url.replace(/\/\d+x\d+bb\./, `/${size}x${size}bb.`) : '');
+const bigArt = (url, size = 600) => (url ? artUrl(url, size) : '');
 const idFromUrl = (re, u) => (re.exec(u || '') || [])[1] || '';
 const albumIdFromUrl = (u) => idFromUrl(/\/album\/(?:[^/?]*\/)?(\d+)/, u);
 const artistIdFromUrl = (u) => idFromUrl(/\/artist\/(?:[^/?]*\/)?(\d+)/, u);
