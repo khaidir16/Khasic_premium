@@ -108,7 +108,7 @@ function updateMaintenance() {
     el('img', { src: 'icons/logo.svg', alt: '' }),
     el('h1', { text: 'Sedang dalam perbaikan' }),
     el('p', { text: rc.maintenance.message || `${brandName()} sedang diperbarui. Silakan kembali sebentar lagi ya!` }),
-    cloud.enabled ? el('button', { class: 'ghost', 'data-act': 'account' }, cloud.user ? `Ganti akun (${cloud.user.email} bukan admin)` : 'Masuk sebagai admin') : null));
+    cloud.enabled ? el('button', { class: 'ghost', 'data-act': cloud.user ? 'switch-account' : 'signin' }, cloud.user ? `Ganti akun (${cloud.user.email} bukan admin)` : 'Masuk sebagai admin') : null));
 }
 
 /* ---------- Playlist Pilihan Editor ---------- */
@@ -355,7 +355,7 @@ function pageAdmin(page, tab = 'umum') {
     page.append(el('div', { class: 'empty' },
       el('h2', { text: cloud.user ? 'Kamu tidak punya akses admin' : 'Masuk untuk membuka Panel Admin' }),
       el('p', { class: 'muted', text: cloud.user ? `Akun ${cloud.user.email} bukan admin.` : 'Gunakan akun Google admin.' }),
-      cloud.user ? null : el('button', { class: 'primary', 'data-act': 'account' }, 'Masuk dengan Google')));
+      cloud.user ? null : el('button', { class: 'primary', 'data-act': 'signin' }, 'Masuk dengan Google')));
     return;
   }
   page.append(el('div', { class: 'admin-head' },

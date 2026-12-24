@@ -87,6 +87,8 @@ function dedupe(tracks) {
   });
 }
 
+// Catatan: jangan kirim media=music. Dengan parameter itu, iTunes mengalihkan permintaan dari iPhone/iPad
+// ke aplikasi Music (musics://) sehingga pencarian gagal. Hasil tanpa parameter itu identik.
 async function itunes(path, params) {
   const p = new URLSearchParams({ country: COUNTRY, ...params });
   const res = await fetchT(`https://itunes.apple.com/${path}?${p}`);
@@ -100,14 +102,14 @@ async function itunes(path, params) {
 
 function searchCatalog(q) {
   return cached(`cat|${q.toLowerCase()}`, async () => {
-    const d = await itunes('search', { term: q, media: 'music', entity: 'song', limit: '40' });
+    const d = await itunes('search', { term: q, entity: 'song', limit: '40' });
     return dedupe(d.results.filter((r) => r.kind === 'song').map(fromItunes));
   });
 }
 
 function searchAlbums(q) {
   return cached(`albums|${q.toLowerCase()}`, async () => {
-    const d = await itunes('search', { term: q, media: 'music', entity: 'album', limit: '25' });
+    const d = await itunes('search', { term: q, entity: 'album', limit: '25' });
     return d.results.filter((r) => r.collectionId).map(fromItunesAlbum);
   });
 }
@@ -139,7 +141,7 @@ function artistInfo(artistId) {
 // Lagu populer: hasil pencarian iTunes diurutkan berdasarkan popularitas
 function artistPopular(artistId, name) {
   return cached(`artist-pop|${artistId}`, async () => {
-    const d = await itunes('search', { term: name, media: 'music', entity: 'song', attribute: 'artistTerm', limit: '60' });
+    const d = await itunes('search', { term: name, entity: 'song', attribute: 'artistTerm', limit: '60' });
     let songs = dedupe(d.results.filter((r) => r.kind === 'song' && String(r.artistId) === artistId).map(fromItunes));
     if (songs.length < 5) songs = dedupe([...songs, ...(await artistSongs(artistId))]);
     return songs.slice(0, 30);

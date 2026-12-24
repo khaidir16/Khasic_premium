@@ -120,7 +120,7 @@ function pageFriends(page) {
   page.classList.add('padded');
   page.append(el('h1', { class: 'page-title', text: 'Aktivitas teman' }));
   if (!cloud.user) {
-    page.append(el('div', { class: 'empty' }, el('h2', { text: 'Masuk untuk melihat aktivitas teman' }), el('button', { class: 'primary', 'data-act': 'account' }, 'Masuk dengan Google')));
+    page.append(el('div', { class: 'empty' }, el('h2', { text: 'Masuk untuk melihat aktivitas teman' }), el('button', { class: 'primary', 'data-act': 'signin' }, 'Masuk dengan Google')));
     return;
   }
   page.append(
@@ -177,6 +177,7 @@ async function pageProfile(page, uid) {
     el('div', { class: 'action-bar' }, followBtn,
       el('button', { class: 'ghost', onclick: () => shareLink(`Profil ${p.name} di ${brandName()}`, shareUrl(`/u/${uid}`)) }, '↗', ' Bagikan profil'),
       mine ? el('a', { class: 'ghost', href: '#/friends' }, '👥', ' Aktivitas teman') : null),
+    mine ? accountSection() : null,
     np && (mine || p.shareActivity) ? section(np.playing && Date.now() - np.at < 15 * 60e3 ? 'Sedang mendengarkan' : 'Terakhir didengarkan',
       trackList([npTrack(np)], { numbered: false, showAlbum: false, context: CTX.section(`Dari ${p.name}`) })) : null,
     section('Playlist publik', playlists.length
@@ -440,4 +441,45 @@ async function pageShared(page, id) {
     }),
     tracks.length ? trackList(tracks, { context: ctxS }) : el('p', { class: 'muted', text: 'Playlist ini masih kosong.' }),
   ));
+}
+
+/* ---------- Halaman Akun (/me) ---------- */
+
+function accountTile(icon, label, { href, onclick, cls = '' } = {}) {
+  return el(href ? 'a' : 'button', { class: `acct-tile ${cls}`, href: href ? `#${href}` : null, type: href ? null : 'button', onclick }, el('span', { class: 'acct-icon', text: icon }), el('span', { text: label }));
+}
+
+function accountSection() {
+  return el('div', {}, section('Akun', el('div', { class: 'acct-grid' },
+    cloud.isAdmin ? accountTile('🛡', cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', { href: '/admin', cls: 'accent' }) : null,
+    accountTile('👥', 'Aktivitas teman', { href: '/friends' }),
+    accountTile('🎧', jamActive() ? 'Buka Dengar Bareng' : 'Dengar Bareng', { onclick: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) }),
+    accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
+    accountTile('⚙', 'Pengaturan', { onclick: openSettings }),
+    accountTile('🔄', 'Sinkronkan sekarang', { onclick: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) }),
+    accountTile('⎋', 'Keluar', { onclick: signOut, cls: 'danger' }))),
+  installCard({ force: true }));
+}
+
+function pageMe(page) {
+  if (cloud.user) return navigate(`/u/${cloud.user.uid}`, { replace: true });
+  page.classList.add('padded');
+  if (cloud.enabled && !cloud.authResolved) {
+    page.append(loading(true));
+    return;
+  }
+  page.append(
+    el('div', { class: 'me-hero' },
+      el('img', { src: 'icons/logo.svg', alt: '' }),
+      el('h1', { text: cloud.enabled ? `Masuk ke ${brandName()}` : 'Akun' }),
+      el('p', { class: 'muted', text: cloud.enabled
+        ? 'Simpan playlist & lagu yang disukai di semua perangkatmu, ikuti teman, dan Dengar Bareng.'
+        : 'Fitur akun belum aktif.' }),
+      cloud.enabled ? el('button', { class: 'primary google-btn', 'data-act': 'signin' }, 'Masuk dengan Google') : null,
+      cloud.enabled && (isMobileDevice() || isStandalone())
+        ? el('p', { class: 'muted small', text: 'Halaman login Google dibuka di tab ini, lalu kamu otomatis kembali ke sini.' }) : null),
+    installCard({ force: true }),
+    el('div', { class: 'acct-grid' },
+      accountTile('📊', 'Statistik & Wrapped', { href: '/stats' }),
+      accountTile('⚙', 'Pengaturan', { onclick: openSettings })));
 }

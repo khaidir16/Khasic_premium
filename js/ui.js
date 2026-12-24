@@ -62,7 +62,10 @@ function trackList(tracks, opts = {}) {
       el('div', { class: 'artist' },
         t.explicit ? el('span', { class: 'explicit', title: 'Eksplisit', text: 'E' }) : null,
         t.source !== 'catalog' ? el('span', { class: `badge ${t.source}`, text: SOURCE_LABEL[t.source] }) : null,
-        artistLink(t))),
+        artistLink(t),
+        // Di HP kolom album disembunyikan, jadi nama album ikut di baris artis
+        showAlbum && t.album && cleanAlbum(t.album).toLowerCase() !== (t.title || '').toLowerCase()
+          ? el('span', { class: 'album-inline', text: ` • ${cleanAlbum(t.album)}` }) : null)),
     showAlbum
       ? el('div', { class: 'album-col' }, t.albumId ? linkEl(cleanAlbum(t.album), `/album/${t.albumId}`) : el('span', { text: t.album || '' }))
       : null,

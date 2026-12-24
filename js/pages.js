@@ -22,6 +22,7 @@ const ROUTES = [
   [/^\/friends$/, pageFriends],
   [/^\/p\/([\w-]+)$/, pageShared],
   [/^\/jam\/([\w-]+)$/, pageJam],
+  [/^\/me$/, pageMe],
 ];
 
 function parseRoute() {
@@ -184,6 +185,8 @@ function pageHome(page) {
     el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })));
   const banner = announcementBanner();
   if (banner) page.append(banner);
+  const instCard = installCard();
+  if (instCard) page.append(instCard);
   const pushCard = pushPromptCard();
   if (pushCard) page.append(pushCard);
   const top = topArtistsForUser(6);
@@ -477,7 +480,7 @@ function pageAlbum(page, id) {
         ctxKey: `album:${id}`, onPlay: () => playContext(tracks, 0, ctxA),
         onShuffle: () => playContext(shuffled(tracks), 0, ctxA), extra: [saveBtn, moreBtn],
       }),
-      trackList(tracks, { context: ctxA, showArt: false, showAlbum: false, numberOf: (t) => t.trackNumber }),
+      trackList(tracks, { context: ctxA, showAlbum: false, numberOf: (t) => t.trackNumber }),
       el('p', { class: 'muted small', text: date }),
       album.copyright ? el('p', { class: 'muted small', text: album.copyright }) : null,
       album.artistId ? asyncSection(`Lainnya dari ${album.artist}`,

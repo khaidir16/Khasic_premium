@@ -260,7 +260,9 @@ const ACTIONS = {
   'new-playlist': () => createPlaylist(),
   back: () => history.back(),
   forward: () => history.forward(),
-  account: (e, b) => openAccountMenu(b),
+  account: () => closeNowPlaying('/me'),
+  signin: () => signIn(),
+  'switch-account': () => signOut().then(() => signIn()),
   install: () => installApp(),
   'close-dialog': (e, b) => b.closest('dialog')?.close(),
   voice: () => voiceSearch(),
@@ -275,10 +277,30 @@ const ACTIONS = {
 
 let deferredInstall = null;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+// Bisa di-install: PWA (Chrome/Edge), iPhone/iPad (Tambahkan ke Layar Utama), atau Android (APK)
+const canInstall = () => !isStandalone() && (!!deferredInstall || isIOS() || isAndroid());
 
 function updateInstallUI() {
-  const can = !isStandalone() && (!!deferredInstall || isIOS());
+  const can = canInstall();
   for (const b of $$('[data-act=install]')) b.hidden = !can;
+}
+
+function installCard({ force = false } = {}) {
+  if (!canInstall()) return null;
+  if (!force && Date.now() - store.get('installCardHidden', 0) < 3 * 86400e3) return null;
+  const desc = isIOS() ? 'Tambahkan ke Layar Utama: punya ikon sendiri & terbuka layar penuh tanpa bilah browser.'
+    : isAndroid() && !deferredInstall ? 'Pasang aplikasi Android MusikKu (gratis, ±4 MB).'
+      : 'Buka seperti aplikasi: punya ikon sendiri & terbuka layar penuh.';
+  const box = el('div', { class: 'install-card' },
+    el('img', { src: 'icons/logo.svg', alt: '' }),
+    el('div', { class: 'meta' }, el('b', { text: `Install ${brandName()} di HP kamu` }), el('small', { text: desc })),
+    el('button', { class: 'primary small', 'data-act': 'install' }, '⬇', ' Install'),
+    force ? null : el('button', {
+      class: 'icon', title: 'Nanti saja', 'aria-label': 'Sembunyikan',
+      onclick: () => { store.set('installCardHidden', Date.now()); box.remove(); },
+    }, '✕'));
+  return box;
 }
 
 async function installApp() {
@@ -301,8 +323,10 @@ async function installApp() {
 function setupPwa() {
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
+    const had = canInstall();
     deferredInstall = e;
     updateInstallUI();
+    if (!had && ['home', 'me', 'u'].includes(routeName())) renderRoute({ keepScroll: true });
   });
   addEventListener('appinstalled', () => {
     deferredInstall = null;
@@ -416,7 +440,10 @@ function init() {
   addEventListener('resize', positionYouTube);
   $('.main').addEventListener('scroll', (e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 40), { passive: true });
   $('#np').addEventListener('scroll', positionYouTube, { passive: true });
-  addEventListener('hashchange', () => renderRoute());
+  addEventListener('hashchange', () => {
+    handleAuthReturn();
+    renderRoute();
+  });
   addEventListener('pagehide', flushPlays);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlays(); });
 
@@ -452,7 +479,7 @@ function init() {
   on('account', () => {
     updateAccountUI();
     updateMaintenance();
-    if (['library', 'admin', 'featured'].includes(routeName())) renderRoute({ keepScroll: true });
+    if (['library', 'admin', 'featured', 'me', 'u', 'friends'].includes(routeName())) renderRoute({ keepScroll: true });
   });
   on('config', () => {
     updateNowPlaying();
@@ -479,6 +506,7 @@ function init() {
   updateModeButtons();
   updateSleepUI();
   renderSidebarLibrary();
+  handleAuthReturn();
   renderRoute();
 
   setupPwa();

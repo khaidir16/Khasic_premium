@@ -17,6 +17,7 @@ const cloud = {
   enabled: !!window.FIREBASE_CONFIG?.projectId,
   isAdmin: false,
   isSuper: false,
+  authResolved: false,
   adminEmails: [],
   db: null,
   auth: null,
@@ -44,6 +45,7 @@ function initCloud() {
     const cfg = { ...window.FIREBASE_CONFIG };
     const emulatorHost = cfg.emulator;
     delete cfg.emulator;
+    delete cfg.authBridge;
     firebase.initializeApp(cfg);
     cloud.auth = firebase.auth();
     cloud.db = firebase.firestore();
@@ -59,6 +61,7 @@ function initCloud() {
   })().catch((err) => {
     console.warn(err);
     cloud.enabled = false;
+    emit('account');
     return false;
   });
   return cloudReady;
@@ -77,11 +80,86 @@ function authErrorMessage(err) {
   return `Gagal masuk: ${err?.message || err}`;
 }
 
-async function signIn() {
+const isMobileDevice = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// Domain perantara login = authDomain bawaan Firebase (<project>.firebaseapp.com)
+function authBridgeOrigin() {
+  const c = window.FIREBASE_CONFIG || {};
+  return c.authBridge || (c.authDomain ? `https://${c.authDomain}` : '');
+}
+
+function randomState() {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return [...crypto.getRandomValues(new Uint8Array(32))].map((n) => abc[n % abc.length]).join('');
+}
+
+// Di HP, popup login terbuka sebagai tab/jendela baru dan sering gagal kembali (Safari memblokir penyimpanan
+// pihak ketiga). Karena itu login di HP dijalankan di tab yang sama lewat auth.html di domain Firebase.
+function startBridgeLogin(ret) {
+  const s = randomState();
+  store.set('authState', { s, at: Date.now() });
+  const p = new URLSearchParams({ s, r: location.origin, ret: ret || state.route.full || '/' });
+  location.href = `${authBridgeOrigin()}/auth.html?${p}`;
+}
+
+function decodeJwt(t) {
+  try {
+    const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch {
+    return {};
+  }
+}
+
+// Dipanggil sekali saat aplikasi dibuka: menyelesaikan login yang kembali dari auth.html
+function handleAuthReturn() {
+  if (!location.hash.startsWith('#/auth-done')) return false;
+  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const ret = q.get('ret') || '/';
+  const safeRet = /^\/[^\s#]*$/.test(ret) && !ret.startsWith('/auth-done') ? ret : '/';
+  // Hapus token dari alamat & riwayat browser secepatnya
+  history.replaceState(null, '', `${location.pathname}${location.search}#${safeRet}`);
+  const saved = store.get('authState', null);
+  store.set('authState', null);
+  const err = q.get('e');
+  if (err) {
+    toast(err === 'cancelled' ? 'Login dibatalkan' : authErrorMessage({ code: err }));
+    return true;
+  }
+  const idToken = q.get('t');
+  const accessToken = q.get('a');
+  if (!idToken && !accessToken) return true;
+  const stateOk = saved && saved.s === q.get('s') && Date.now() - saved.at < 15 * 60e3;
+  if (!stateOk) {
+    // Penyimpanan bisa berbeda (mis. aplikasi iOS di Layar Utama): minta konfirmasi akun agar tidak bisa dipaksa masuk
+    const who = idToken ? decodeJwt(idToken).email : '';
+    if (!who || !confirm(`Masuk ke ${brandName()} sebagai ${who}?`)) {
+      toast('Login dibatalkan');
+      return true;
+    }
+  }
+  toast('Sedang masuk…');
+  initCloud()
+    .then((ok) => {
+      if (!ok) throw new Error('Fitur akun belum aktif');
+      return cloud.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken || null, accessToken || null));
+    })
+    .catch((e) => toast(authErrorMessage(e)));
+  return true;
+}
+
+async function signIn(ret) {
+  if (!cloud.enabled) return toast('Fitur akun belum aktif (Firebase belum diatur).');
+  const bridge = authBridgeOrigin();
+  const mobile = isMobileDevice() || isStandalone();
+  if (mobile && bridge && bridge !== location.origin) return startBridgeLogin(ret);
   if (!(await initCloud())) return toast('Fitur akun belum aktif (Firebase belum diatur).');
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
+    // Di domain Firebase sendiri, HP memakai redirect di tab yang sama
+    if (mobile) return await cloud.auth.signInWithRedirect(provider);
     await cloud.auth.signInWithPopup(provider);
   } catch (err) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(err.code)) {
@@ -105,6 +183,7 @@ async function onUserChanged(user) {
   cloud.user = user ? { uid: user.uid, name: user.displayName || user.email, email: user.email, photo: user.photoURL } : null;
   cloud.isAdmin = false;
   cloud.isSuper = false;
+  cloud.authResolved = true;
   if (user) {
     await checkAdmin();
     saveProfile(user);
@@ -217,19 +296,6 @@ function cloudPutYt(key, ids) {
 }
 
 /* ---------- Tampilan akun ---------- */
-
-function openAccountMenu(anchor) {
-  if (!cloud.enabled) return toast('Fitur akun belum aktif (Firebase belum diatur).');
-  if (!cloud.user) return signIn();
-  openMenu([
-    { icon: '👤', label: 'Profil saya', action: () => navigate(`/u/${cloud.user.uid}`) },
-    { icon: '👥', label: 'Aktivitas teman', action: () => navigate('/friends') },
-    { icon: '🎧', label: jamActive() ? 'Buka Dengar Bareng' : 'Mulai Dengar Bareng', action: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) },
-    cloud.isAdmin ? { icon: '🛡', label: cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', action: () => navigate('/admin') } : null,
-    { icon: '🔄', label: 'Sinkronkan sekarang', action: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) },
-    { icon: '⎋', label: 'Keluar', action: signOut },
-  ], anchor, { label: cloud.user.email || cloud.user.name, title: cloud.user.name, subtitle: cloud.user.email, art: cloud.user.photo });
-}
 
 function updateAccountUI() {
   for (const b of $$('[data-act=account]')) {
