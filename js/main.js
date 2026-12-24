@@ -254,7 +254,50 @@ const ACTIONS = {
   'new-playlist': () => createPlaylist(),
   back: () => history.back(),
   forward: () => history.forward(),
+  account: (e, b) => openAccountMenu(b),
+  install: () => installApp(),
 };
+
+/* ---------- Install sebagai aplikasi (PWA) ---------- */
+
+let deferredInstall = null;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function updateInstallUI() {
+  const can = !isStandalone() && (!!deferredInstall || isIOS());
+  for (const b of $$('[data-act=install]')) b.hidden = !can;
+}
+
+async function installApp() {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    if (outcome === 'accepted') toast('MusikKu sedang di-install…');
+    deferredInstall = null;
+    updateInstallUI();
+  } else if (isIOS()) {
+    $('#dlg-install').showModal();
+  } else {
+    toast('Buka menu browser (⋮) lalu pilih "Install aplikasi" / "Tambahkan ke layar utama".');
+  }
+}
+
+function setupPwa() {
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    updateInstallUI();
+  });
+  addEventListener('appinstalled', () => {
+    deferredInstall = null;
+    updateInstallUI();
+    toast('MusikKu berhasil di-install 🎉');
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW', err));
+  }
+  updateInstallUI();
+}
 
 function openSettings() {
   $('#key-youtube').value = state.keys.youtube;
@@ -358,7 +401,12 @@ function init() {
     refreshLyricViews();
   });
   on('queue', () => { if (routeName() === 'queue') renderRoute({ keepScroll: true }); });
+  on('account', () => {
+    updateAccountUI();
+    if (routeName() === 'library') renderRoute({ keepScroll: true });
+  });
   on('library', () => {
+    schedulePush();
     renderSidebarLibrary();
     updateNowPlaying();
     if (['playlist', 'liked', 'library'].includes(routeName())) renderRoute({ keepScroll: true });
@@ -373,6 +421,9 @@ function init() {
   renderSidebarLibrary();
   renderRoute();
 
+  setupPwa();
+  updateAccountUI();
+  initCloud();
   loadYouTubeApi();
   setInterval(tick, 250);
 }

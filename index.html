@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MusikKu</title>
   <meta name="theme-color" content="#121212">
+  <meta name="description" content="Pemutar musik gratis bergaya Spotify">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MusikKu">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,6 +30,8 @@
         </div>
         <div id="side-library" class="side-library"></div>
         <div class="side-foot">
+          <button class="nav small install-btn" data-act="install" hidden>⬇ <span>Install aplikasi</span></button>
+          <button class="nav small account-btn" data-act="account" hidden><span class="acc-icon">👤</span> <span>Masuk</span></button>
           <a class="nav small" href="#/stats">📊 <span>Statistik</span></a>
           <button class="nav small" data-act="settings">⚙ <span>Pengaturan</span></button>
         </div>
@@ -151,7 +161,8 @@
         <input id="opt-autoplay" type="checkbox">
         Putar otomatis lagu serupa saat antrian habis
       </label>
-      <p class="muted">Semua pengaturan hanya disimpan di perangkat ini.</p>
+      <p class="muted">Pengaturan disimpan di perangkat ini. Masuk dengan Google untuk menyinkronkan
+        playlist, lagu yang disukai, artis &amp; album di semua perangkatmu.</p>
       <div class="dialog-actions">
         <button value="cancel" class="ghost">Batal</button>
         <button value="save" class="primary">Simpan</button>
@@ -175,12 +186,27 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-install">
+    <form method="dialog">
+      <h2>Install MusikKu di iPhone/iPad</h2>
+      <ol class="install-steps">
+        <li>Buka halaman ini di <b>Safari</b>.</li>
+        <li>Ketuk tombol <b>Bagikan</b> <span class="ios-share">⬆︎</span> di bawah layar.</li>
+        <li>Pilih <b>Tambahkan ke Layar Utama</b> (Add to Home Screen), lalu ketuk <b>Tambah</b>.</li>
+      </ol>
+      <p class="muted">MusikKu akan muncul sebagai aplikasi di layar utama, terbuka layar penuh tanpa bilah browser.</p>
+      <div class="dialog-actions"><button value="ok" class="primary">Mengerti</button></div>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/config.local.js" onerror="this.remove()"></script>
+  <script src="js/firebase-config.js"></script>
   <script src="js/core.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/library.js"></script>
+  <script src="js/cloud.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/player.js"></script>
   <script src="js/nowplaying.js"></script>

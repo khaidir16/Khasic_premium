@@ -49,6 +49,7 @@ function onYouTubeState(e) {
     if (pb.i > 0 && state.current?.source === 'catalog') {
       ytMap[keyOf(state.current)] = [pb.ids[pb.i], ...pb.ids.filter((_, j) => j !== pb.i)];
       store.set('ytMap', ytMap);
+      cloudPutYt(keyOf(state.current), ytMap[keyOf(state.current)]);
     }
   } else if (e.data === S.PAUSED || e.data === S.CUED) {
     setPlaying(false);

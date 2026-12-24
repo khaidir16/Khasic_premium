@@ -358,6 +358,13 @@ async function catalogDuration(t) {
 async function findOnYouTube(t) {
   const k = keyOf(t);
   if (ytMap[k]?.length) return ytMap[k];
+  // Cache bersama (Firebase): lagu yang pernah dicocokkan pengguna lain tidak memakai kuota lagi
+  const shared = await cloudGetYt(k);
+  if (shared) {
+    ytMap[k] = shared;
+    store.set('ytMap', ytMap);
+    return shared;
+  }
   const [items, songDur] = await Promise.all([ytSearch(`${t.artist} ${t.title} audio`, 5), catalogDuration(t)]);
   const durs = items.length ? await ytDurations(items.map((it) => it.id.videoId)) : {};
   const want = `${t.title} ${t.album || ''}`.toLowerCase();
@@ -387,6 +394,7 @@ async function findOnYouTube(t) {
     const keys = Object.keys(ytMap);
     if (keys.length > 800) for (const old of keys.slice(0, keys.length - 800)) delete ytMap[old];
     store.set('ytMap', ytMap);
+    cloudPutYt(k, ids);
   }
   return ids;
 }

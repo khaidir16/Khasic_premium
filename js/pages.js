@@ -42,6 +42,8 @@ function renderRoute({ keepScroll = false } = {}) {
   syncSearchInput();
   main.scrollTop = keepScroll ? top : scrollPos.get(r.full) || 0;
   refreshHighlights();
+  updateAccountUI();
+  updateInstallUI();
 }
 
 const routeName = () => document.body.dataset.route;
@@ -604,6 +606,8 @@ function pageLibrary(page) {
   page.append(el('div', { class: 'lib-head' },
     el('h1', { class: 'page-title', text: 'Koleksi Kamu' }),
     el('div', { class: 'lib-actions' },
+      el('button', { class: 'icon big install-btn', 'data-act': 'install', title: 'Install aplikasi', 'aria-label': 'Install aplikasi', hidden: '' }, '⬇'),
+      el('button', { class: 'icon big account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
       el('a', { class: 'icon big', href: '#/stats', title: 'Statistik kamu', 'aria-label': 'Statistik kamu' }, '📊'),
       el('button', { class: 'icon big', title: 'Pengaturan', 'aria-label': 'Pengaturan', onclick: openSettings }, '⚙'),
       el('button', { class: 'icon big', title: 'Buat playlist', 'aria-label': 'Buat playlist', onclick: () => createPlaylist() }, '＋'))));

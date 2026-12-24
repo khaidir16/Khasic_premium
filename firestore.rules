@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Koleksi pribadi: hanya pemilik akun yang bisa membaca & menulis
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Cache bersama lagu katalog -> ID video YouTube (menghemat kuota untuk semua pengguna)
+    match /yt/{key} {
+      allow read: if true;
+      allow create: if validYt(key);
+      allow update: if request.auth != null && validYt(key);
+      allow delete: if false;
+    }
+
+    function validYt(key) {
+      let d = request.resource.data;
+      return key.matches('^catalog:[0-9]{1,20}$')
+        && d.keys().hasOnly(['ids', 'at'])
+        && d.ids is list && d.ids.size() >= 1 && d.ids.size() <= 6
+        && d.ids[0] is string && d.ids[0].matches('^[A-Za-z0-9_-]{11}$')
+        && d.at is int;
+    }
+  }
+}

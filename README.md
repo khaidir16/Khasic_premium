@@ -35,6 +35,13 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
 
 **HP**: navigasi bawah (Beranda/Cari/Koleksi), mini-player, menu sebagai *bottom sheet*.
 
+**Aplikasi (PWA)**: bisa di-install di Android (Chrome → *Install aplikasi*) dan iPhone/iPad
+(Safari → Bagikan → *Tambahkan ke Layar Utama*); ikon di layar utama, layar penuh, tetap terbuka saat offline.
+
+**Akun & sinkronisasi (Firebase, opsional)**: masuk dengan Google → playlist, Lagu yang Disukai, artis diikuti &
+album tersimpan tersinkron real-time di semua perangkat. **Cache bersama**: lagu yang sudah dicocokkan ke YouTube oleh
+satu pengguna tidak memakai kuota lagi untuk pengguna lain.
+
 ## Sumber data
 
 | Bagian | Sumber | Butuh key? |
@@ -61,6 +68,26 @@ Buka <http://localhost:8000>, lalu isi key di **⚙ Pengaturan**.
 Atau salin `js/config.example.js` menjadi `js/config.local.js` dan isi key di sana: key itu dipakai otomatis
 sebagai default (file `config.local.js` tidak ikut di-commit, lihat `.gitignore`).
 
+## Firebase (hosting + akun + cache bersama)
+1. Buat project di [console.firebase.google.com](https://console.firebase.google.com) (paket gratis Spark).
+2. **Firestore Database** → *Create database* (lokasi `asia-southeast2`, *production mode*).
+3. **Authentication** → *Get started* → aktifkan **Google**.
+4. **Project settings → Your apps → Web (`</>`)** → salin `firebaseConfig` ke `js/firebase-config.js`
+   (`window.FIREBASE_CONFIG = { ... }`). Konfigurasi ini memang publik; keamanan dijaga `firestore.rules`.
+5. Deploy:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add            # pilih project
+   firebase deploy               # hosting + firestore.rules
+   ```
+   Aplikasi tersedia di `https://<project-id>.web.app`. Tambahkan domain itu ke pembatasan *Websites* API key YouTube.
+
+Tanpa `firebase-config.js` (null), MusikKu tetap berjalan penuh secara lokal tanpa akun.
+
+Pengujian lokal dengan Firebase Emulator: isi `emulator: '127.0.0.1'` di konfigurasi lalu jalankan
+`firebase emulators:start --only auth,firestore --project demo-musikku`.
+
 ## Mendapatkan API key
 1. **YouTube Data API v3**: [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com)
    → aktifkan API → *Credentials* → *Create API key*. Batasi key dengan *HTTP referrer* ke domain kamu.
@@ -77,6 +104,10 @@ sebagai default (file `config.local.js` tidak ikut di-commit, lihat `.gitignore`
 ```
 index.html         tata letak (sidebar, topbar, bar pemutar, navigasi bawah, layar Sedang Diputar, dialog)
 css/style.css      tampilan (tema gelap ala Spotify, responsif)
+manifest.webmanifest, sw.js, icons/   PWA (install di HP, offline)
+firebase.json, firestore.rules        Firebase Hosting & aturan keamanan database
+js/firebase-config.js                 konfigurasi Firebase (null = tanpa akun)
+js/cloud.js        login Google, sinkronisasi koleksi, cache bersama lagu→YouTube
 js/core.js         utilitas, penyimpanan, state, warna dinamis
 js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
 js/library.js      Lagu yang Disukai, playlist, artis diikuti, album tersimpan, statistik
