@@ -2,7 +2,7 @@
 /* Service worker: membuat MusikKu bisa di-install & tampilan aplikasi tetap terbuka saat offline.
    Hanya file milik aplikasi yang di-cache; musik, video, dan data API tidak pernah disimpan. */
 
-const VERSION = 'musikku-v7';
+const VERSION = 'musikku-v8';
 const SHELL = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   './js/wrapped.js',
   './js/social.js',
   './js/jam.js',
+  './js/push.js',
   './js/admin.js',
   './js/pages.js',
   './js/main.js',
@@ -40,6 +41,32 @@ self.addEventListener('activate', (e) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+
+// Notifikasi push dari Panel Admin (FCM, pesan data)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    const j = e.data ? e.data.json() : {};
+    d = { ...(j.notification || {}), ...(j.data || {}) };
+  } catch {
+    d = { body: e.data ? e.data.text() : '' };
+  }
+  e.waitUntil(self.registration.showNotification(d.title || 'MusikKu', {
+    body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+    image: d.image || undefined, data: { link: d.link || '#/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const link = e.notification.data?.link || '#/';
+  const url = new URL(link.startsWith('#') ? `./${link}` : link, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (win) return win.focus().then((c) => c.navigate(url));
+    return self.clients.openWindow(url);
+  }));
 });
 
 // Jaringan dulu (agar pembaruan langsung terasa), cache sebagai cadangan saat offline

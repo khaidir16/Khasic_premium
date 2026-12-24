@@ -1013,3 +1013,14 @@ body.jam-on.yt-on .yt-wrap:not(.in-np):not(.in-karaoke) { bottom: calc(var(--pla
 }
 body.jam-on .page { padding-bottom: 140px; }
 @media (max-width: 760px) { body.jam-on .page.padded, body.jam-on .page-content { padding-bottom: 170px; } }
+
+/* =====================================================================
+   Tahap E: notifikasi push & banner bergambar/terjadwal
+   ===================================================================== */
+.banner.has-image { padding: 10px 14px 10px 10px; }
+.banner-img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; flex: none; }
+.push-prompt { background: linear-gradient(135deg, rgba(124, 92, 255, .22), rgba(25, 180, 201, .14)); border-color: rgba(124, 92, 255, .4); }
+.push-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field input[type="datetime-local"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #3e3e3e; background: #1f1f1f; color: var(--text); font: inherit; color-scheme: dark; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } .banner-img { width: 56px; height: 56px; } }

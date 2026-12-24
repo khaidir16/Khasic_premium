@@ -26,7 +26,7 @@ const RC_DEFAULT = {
   youtubeKey: '',
   jamendoId: '',
   maintenance: { on: false, message: '' },
-  announcement: { on: false, type: 'info', text: '', link: '', linkText: '' },
+  announcement: { on: false, type: 'info', text: '', link: '', linkText: '', image: '', start: 0, end: 0 },
   home: { sections: HOME_SECTIONS.map((s) => ({ id: s.id, on: true })) },
   charts: CHARTS.map((c) => c.id),
   genres: GENRES.map((g) => g.id),
@@ -77,10 +77,11 @@ const ANN_TYPES = { info: { label: 'Info', icon: '📣' }, promo: { label: 'Prom
 
 function announcementBanner(a = rc.announcement, { preview = false } = {}) {
   if (!a?.on || !a.text?.trim()) return null;
-  const hash = `${a.type}|${a.text}|${a.link}`;
+  if (!preview && ((a.start && Date.now() < a.start) || (a.end && Date.now() > a.end))) return null; // di luar jadwal
+  const hash = `${a.type}|${a.text}|${a.link}|${a.image}`;
   if (!preview && store.get('annDismissed', '') === hash) return null;
-  const box = el('div', { class: `banner ${a.type in ANN_TYPES ? a.type : 'info'}`, role: 'status' },
-    el('span', { class: 'banner-icon', text: ANN_TYPES[a.type]?.icon || '📣' }),
+  const box = el('div', { class: `banner ${a.type in ANN_TYPES ? a.type : 'info'}${a.image ? ' has-image' : ''}`, role: 'status' },
+    a.image ? el('img', { class: 'banner-img', src: a.image, alt: '', onerror: (e) => e.currentTarget.remove() }) : el('span', { class: 'banner-icon', text: ANN_TYPES[a.type]?.icon || '📣' }),
     el('div', { class: 'banner-text', text: a.text }),
     a.link ? el('a', { class: 'banner-link', href: a.link, target: a.link.startsWith('#') ? null : '_blank', rel: 'noopener' }, a.linkText || 'Lihat') : null,
     preview ? null : el('button', {
@@ -333,7 +334,7 @@ async function openFixDialog(t) {
 
 const ADMIN_TABS = [
   ['umum', 'Umum'], ['pengumuman', 'Pengumuman'], ['beranda', 'Beranda'], ['editor', 'Pilihan Editor'],
-  ['lagu', 'Perbaiki Lagu'], ['statistik', 'Statistik'], ['admin', 'Admin'],
+  ['lagu', 'Perbaiki Lagu'], ['notifikasi', 'Notifikasi'], ['statistik', 'Statistik'], ['admin', 'Admin'],
 ];
 
 const saveConfig = (patch) => cloud.db.collection('config').doc('app').set(patch, { merge: true })
@@ -365,7 +366,7 @@ function pageAdmin(page, tab = 'umum') {
   page.append(el('nav', { class: 'tabs admin-tabs' }, ADMIN_TABS.map(([k, label]) => el('a', { class: `tab${tab === k ? ' active' : ''}`, href: `#/admin/${k}` }, label))));
   const body = el('div', { class: 'admin-body' });
   page.append(body);
-  ({ umum: adminUmum, pengumuman: adminPengumuman, beranda: adminBeranda, editor: adminEditor, lagu: adminLagu, statistik: adminStatistik, admin: adminAdmins }[tab] || adminUmum)(body);
+  ({ umum: adminUmum, pengumuman: adminPengumuman, beranda: adminBeranda, editor: adminEditor, lagu: adminLagu, notifikasi: adminNotifikasi, statistik: adminStatistik, admin: adminAdmins }[tab] || adminUmum)(body);
 }
 
 function adminUmum(body) {
@@ -414,14 +415,31 @@ function adminPengumuman(body) {
   const text = el('textarea', { rows: '3', maxlength: '280', placeholder: 'Contoh: Playlist Natal sudah tersedia! 🎄' }, a.text || '');
   const link = el('input', { type: 'text', value: a.link || '', placeholder: 'https://… atau #/featured/… (opsional)' });
   const linkText = el('input', { type: 'text', value: a.linkText || '', placeholder: 'Teks tombol, mis. Dengarkan' });
+  const imageIn = el('input', { type: 'text', value: a.image || '', placeholder: 'https://… gambar/banner (opsional)' });
+  const toLocal = (ms) => (ms ? new Date(ms - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 16) : '');
+  const start = el('input', { type: 'datetime-local', value: toLocal(a.start) });
+  const end = el('input', { type: 'datetime-local', value: toLocal(a.end) });
   const preview = el('div', { class: 'ann-preview' });
-  const cur = () => ({ on: true, type: type.value, text: text.value.trim(), link: link.value.trim(), linkText: linkText.value.trim() });
-  const update = () => preview.replaceChildren(announcementBanner(cur(), { preview: true }) || el('p', { class: 'muted', text: 'Tulis pengumuman untuk melihat pratinjau.' }));
-  for (const i of [type, text, link, linkText]) i.addEventListener('input', update);
+  const sched = el('p', { class: 'muted small' });
+  const cur = () => ({
+    on: true, type: type.value, text: text.value.trim(), link: link.value.trim(), linkText: linkText.value.trim(), image: imageIn.value.trim(),
+    start: start.value ? new Date(start.value).getTime() : 0, end: end.value ? new Date(end.value).getTime() : 0,
+  });
+  const update = () => {
+    const c = cur();
+    preview.replaceChildren(announcementBanner(c, { preview: true }) || el('p', { class: 'muted', text: 'Tulis pengumuman untuk melihat pratinjau.' }));
+    const f = (ms) => new Date(ms).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    sched.textContent = c.start || c.end
+      ? `Tampil ${c.start ? `mulai ${f(c.start)}` : 'mulai sekarang'}${c.end ? ` sampai ${f(c.end)}` : ' tanpa batas'}.${c.end && c.end < Date.now() ? ' ⚠ Waktu selesai sudah lewat.' : ''}`
+      : 'Tanpa jadwal: tampil selama diaktifkan.';
+  };
+  for (const i of [type, text, link, linkText, imageIn, start, end]) i.addEventListener('input', update);
   update();
   body.append(el('div', { class: 'admin-card' }, el('h2', { text: 'Pengumuman di Beranda' }),
     el('label', { class: 'check' }, on, ' Tampilkan ke semua pengguna'),
     field('Jenis', type), field('Isi pengumuman', text), field('Link (opsional)', link), field('Teks tombol link', linkText),
+    field('Gambar (opsional)', imageIn),
+    el('div', { class: 'two-col' }, field('Tampil mulai', start), field('Tampil sampai', end)), sched,
     el('h3', { text: 'Pratinjau' }), preview),
   el('div', { class: 'admin-actions' }, el('button', { class: 'primary', onclick: () => saveConfig({ announcement: { ...cur(), on: on.checked } }) }, 'Simpan')));
 }

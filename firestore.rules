@@ -73,6 +73,17 @@ service cloud.firestore {
       );
     }
 
+    // Token notifikasi push: perangkat mendaftarkan dirinya; hanya admin yang bisa membaca/menghapus
+    match /pushTokens/{token} {
+      allow read, delete: if isAdmin();
+      allow create, update: if token.size() < 400
+        && request.resource.data.keys().hasOnly(['uid', 'at', 'ua', 'lang'])
+        && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid));
+    }
+    match /pushLog/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Pengaturan global (dibaca semua, diubah admin) & daftar admin (hanya superadmin yang mengubah)
     match /config/app {
       allow read: if true;

@@ -184,6 +184,8 @@ function pageHome(page) {
     el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })));
   const banner = announcementBanner();
   if (banner) page.append(banner);
+  const pushCard = pushPromptCard();
+  if (pushCard) page.append(pushCard);
   const top = topArtistsForUser(6);
   const builders = {
     quick: () => quickGrid(),

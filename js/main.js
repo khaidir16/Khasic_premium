@@ -312,11 +312,25 @@ function setupPwa() {
   updateInstallUI();
 }
 
+function updatePushUI() {
+  const st = $('#push-status');
+  const btn = $('#push-btn');
+  if (!st) return;
+  const ok = cloud.enabled && pushSupported();
+  btn.hidden = !ok;
+  if (!cloud.enabled) st.textContent = 'Butuh Firebase';
+  else if (!pushSupported()) st.textContent = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Install ke Layar Utama dulu (iOS 16.4+)' : 'Tidak didukung browser ini';
+  else if (Notification.permission === 'denied') { st.textContent = 'Diblokir di pengaturan browser'; btn.hidden = true; }
+  else st.textContent = pushEnabled() ? 'Aktif di perangkat ini' : 'Belum aktif';
+  btn.textContent = pushEnabled() ? 'Matikan' : 'Aktifkan';
+}
+
 function openSettings() {
   $('#key-youtube').value = state.keys.youtube;
   $('#key-jamendo').value = state.keys.jamendo;
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
+  updatePushUI();
   $('#settings').showModal();
 }
 
@@ -465,6 +479,9 @@ function init() {
   renderRoute();
 
   setupPwa();
+  $('#push-btn').addEventListener('click', () => (pushEnabled() ? disablePush() : enablePush()));
+  on('push', updatePushUI);
+  setTimeout(refreshPushToken, 5000);
   setupStory();
   if (!SpeechRec) $('#mic-btn')?.remove();
   updateAccountUI();
