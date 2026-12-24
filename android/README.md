@@ -21,6 +21,28 @@ export MUSIKKU_KEYSTORE_PASSWORD='…'
 
 Naikkan `versionCode` & `versionName` di `app/build.gradle` setiap mengunggah versi baru ke Play Store.
 
+> **Penting:** `ManageDataLauncherActivity` harus tetap dideklarasikan di `AndroidManifest.xml`.
+> `LauncherActivity` (androidbrowserhelper 2.8.0) mengaktifkannya saat dibuka; tanpa deklarasi itu aplikasi
+> crash setiap kali dibuka (terjadi di versi 1.0.0, diperbaiki di 1.0.1).
+
+## Tes di HP Android sungguhan
+
+Tes UI Automator ada di `app/src/androidTest/` (dijalankan terhadap APK rilis, ditandatangani kunci yang sama):
+membuka aplikasi, memastikan bilah alamat tidak tampil (domain terverifikasi), mencari & memutar lagu,
+mengganti ukuran video, layar Sedang Diputar + tombol Back, jeda/putar, keluar & kembali.
+
+```bash
+./gradlew assembleRelease assembleReleaseAndroidTest
+# Pasang di HP (USB debugging aktif) lalu jalankan:
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+adb shell am instrument -w app.musikku.twa.test/androidx.test.runner.AndroidJUnitRunner
+# Tangkapan layar: adb pull /sdcard/musikku ; hasil: adb logcat -s MusikKuTest
+```
+
+Bisa juga di Firebase Test Lab (unggah kedua APK di atas sebagai *app* dan *test*). Catatan: jaringan pusat data
+Test Lab dapat diblokir YouTube (deteksi bot), sehingga di sana lagu jatuh ke preview 30 detik; tes `t7` mencatat hal ini.
+
 ## ⚠️ Keystore
 `musikku-release.jks` + kata sandinya **tidak** ada di repo. Simpan cadangannya di tempat aman (mis. Google Drive pribadi).
 Tanpa keystore yang sama, aplikasi tidak bisa diperbarui (kecuali memakai Play App Signing, lihat di bawah).

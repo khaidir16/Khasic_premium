@@ -88,7 +88,7 @@ function onYouTubeError(e) {
   }
   const t = state.current;
   if (t?.preview) {
-    toast('Video tidak bisa diputar di sini, memutar preview 30 detik.');
+    toast(`Video tidak bisa diputar di sini (kode ${e.data}), memutar preview 30 detik.`);
     state.playback = { kind: 'audio', src: t.preview, preview: true };
     emit('playback');
     startPlayback(true);

@@ -327,7 +327,8 @@ function setupPwa() {
     const had = canInstall();
     deferredInstall = e;
     updateInstallUI();
-    if (!had && ['home', 'me', 'u'].includes(routeName())) renderRoute({ keepScroll: true });
+    // Render ulang juga bila kartu install sudah tampil (di Android teksnya berganti dari APK ke install PWA)
+    if ((!had || $('.install-card')) && ['home', 'me', 'u'].includes(routeName())) renderRoute({ keepScroll: true });
   });
   addEventListener('appinstalled', () => {
     deferredInstall = null;
