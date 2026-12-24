@@ -56,6 +56,12 @@ YouTube, lagu terpopuler), dan kelola admin. Superadmin dikunci di `firestore.ru
 profil & ikuti teman, Aktivitas teman, bagikan playlist & playlist kolaborasi, Dengar Bareng (Jam),
 notifikasi push dari Panel Admin, pengumuman bergambar & terjadwal.
 
+**Personal & sosial**: tema Gelap/Terang/Ikuti HP + warna aksen pribadi (Pengaturan → Tampilan); impor playlist dari link
+YouTube/YouTube Music atau daftar judul (mis. disalin dari Spotify); kartu lagu untuk Story IG/WA (sampul + lirik pilihan);
+15 lencana Pencapaian bertingkat (`#/badges`); **Untuk Kamu** (`#/foryou`, 30 lagu & artis baru, diperbarui setiap Senin);
+**Radar Rilis** (`#/releases`); **Blend** (`#/blend/<uid>`, playlist gabungan selera kamu & teman, dengan % kecocokan).
+Selera untuk Blend dibagikan ke profil hanya bila "Aktivitas teman" aktif.
+
 ## Sumber data
 
 | Bagian | Sumber | Butuh key? |
@@ -121,7 +127,7 @@ Pengujian lokal dengan Firebase Emulator: isi `emulator: '127.0.0.1'` di konfigu
 ## Struktur
 ```
 index.html         tata letak (sidebar, topbar, bar pemutar, navigasi bawah, layar Sedang Diputar, dialog)
-css/style.css      tampilan (tema gelap ala Spotify, responsif)
+css/style.css      tampilan (tema gelap & terang ala Spotify, responsif)
 manifest.webmanifest, sw.js, icons/   PWA (install di HP, offline)
 firebase.json, firestore.rules        Firebase Hosting & aturan keamanan database
 js/firebase-config.js                 konfigurasi Firebase (null = tanpa akun)
@@ -134,5 +140,10 @@ js/ui.js           komponen: daftar lagu, kartu, header, menu ⋯, geser-urutkan
 js/player.js       mesin pemutar (audio + YouTube), antrian, radio, timer tidur
 js/nowplaying.js   layar Sedang Diputar & lirik tersinkron
 js/pages.js        router & semua halaman
-js/main.js         pencarian + saran, bar pemutar, pengaturan, inisialisasi
+js/main.js         pencarian + saran, bar pemutar, pengaturan, tema, inisialisasi
+js/import.js       impor playlist (link YouTube / daftar judul)
+js/sharecard.js    kartu lagu 1080×1920 untuk Story
+js/badges.js       lencana Pencapaian
+js/foryou.js       Untuk Kamu (mix mingguan) & Radar Rilis
+js/blend.js        Blend (selera kamu + teman)
 ```
