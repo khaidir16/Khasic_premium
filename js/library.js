@@ -142,7 +142,7 @@ function toggleSaveAlbum(album) {
 /* ---------- Konteks yang baru diputar (untuk akses cepat di Beranda) ---------- */
 
 function pushRecentContext(ctx) {
-  if (!ctx || !ctx.route || !['playlist', 'album', 'artist', 'liked', 'mix', 'genre', 'chart', 'featured'].includes(ctx.type)) return;
+  if (!ctx || !ctx.route || !['playlist', 'album', 'artist', 'liked', 'mix', 'genre', 'chart', 'featured', 'artistradio', 'foryou', 'releases', 'blend'].includes(ctx.type)) return;
   const k = `${ctx.type}:${ctx.id || ''}`;
   state.recentContexts = [
     { ...ctx, at: Date.now() },

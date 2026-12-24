@@ -255,6 +255,7 @@ function topAlbums(cc = 'id', genre = '') {
         artistId: artistIdFromUrl(e['im:artist']?.attributes?.href),
         artwork: bigArt([].concat(e['im:image']).at(-1).label),
         year: (e['im:releaseDate']?.label || '').slice(0, 4),
+        date: e['im:releaseDate']?.label || '',
         count,
         type: albumType(name, count || 10),
       };

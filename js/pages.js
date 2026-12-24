@@ -20,6 +20,8 @@ const ROUTES = [
   [/^\/releases$/, pageReleases],
   [/^\/blend$/, pageBlendPicker],
   [/^\/history$/, pageHistory],
+  [/^\/artistradio\/(\d+)$/, pageArtistRadio],
+  [/^\/newreleases$/, pageNewReleases],
   [/^\/blend\/([\w-]+)$/, pageBlend],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
@@ -136,13 +138,16 @@ function playRecentContext(c) {
   const fn = {
     playlist: () => playPlaylist(c.id), album: () => playAlbum(c.id), artist: () => playArtist(c.id),
     liked: () => playLiked(), chart: () => playChart(c.id), genre: () => playGenre(c.id), mix: () => playMix(c.id),
-    featured: () => playFeatured(c.id), foryou: () => playForYou(), releases: () => playRadar(), blend: () => playBlend(c.id),
+    featured: () => playFeatured(c.id), foryou: () => playForYou(), releases: () => playRadar(), blend: () => playBlend(c.id), artistradio: () => playArtistRadio(c.id),
   }[c.type];
   fn?.();
 }
 
 function contextCover(c) {
   if (c.type === 'liked') return likedCover();
+  if (c.type === 'artistradio') return radioArtistCover({ name: c.name.replace(/ Radio$/, ''), artwork: c.art });
+  if (c.type === 'foryou') return fyCover();
+  if (c.type === 'releases') return radarCover(0);
   if (c.type === 'playlist') { const p = getPlaylist(c.id); return p ? mosaicCover(p) : img(c.art, ''); }
   if (c.type === 'featured') { const f = getFeatured(c.id); return f ? featuredCover(f) : img(c.art, ''); }
   if (c.color) return gradientCover(c.name.replace(/^Top 50 /, ''), c.color);
@@ -190,7 +195,8 @@ function pageHome(page) {
   page.append(el('div', { class: 'home-head' },
     el('button', { class: 'home-avatar account-btn', 'data-act': 'account', 'aria-label': 'Akun', hidden: '' }, el('span', { class: 'acc-icon' }, '👤')),
     el('img', { class: 'home-logo', src: 'icons/logo.svg', alt: '' }),
-    el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })));
+    el('h1', { class: 'greeting', text: h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam' })),
+  homeChips());
   const banner = announcementBanner();
   if (banner) page.append(banner);
   const instCard = installCard();
@@ -217,6 +223,10 @@ function pageHome(page) {
         { label: 'Riwayat', onclick: () => navigate('/history') }) : null;
     },
     ...EXTRA_HOME_BUILDERS,
+    picks: () => picksSection(),
+    jumpback: () => jumpBackSection(),
+    artistradio: () => artistRadioSection(),
+    newid: () => newIdSection(),
     recommend: () => (topArtistsForUser(1).some((a) => a.id) ? asyncSection('Mungkin kamu suka', recommendations, (t) => trackCards(t, CTX.section('Mungkin kamu suka')),
       { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
     top: () => asyncSection('Top lagu Indonesia', () => chart('id'), (t) => trackCards(t.slice(0, 20), CTX.chart(CHARTS[0])),
@@ -236,7 +246,7 @@ function pageHome(page) {
     jamendo: () => (state.keys.jamendo ? asyncSection('Populer di Jamendo', () => searchJamendo(''), (t) => trackCards(t, CTX.section('Populer di Jamendo')), { hideOnError: true, tall: true }) : null),
   };
   for (const s of rc.home.sections) {
-    const node = s.on ? builders[s.id]?.() : null;
+    const node = s.on && homeSectionVisible(s.id) ? builders[s.id]?.() : null;
     if (node) page.append(node);
   }
   if (!state.keys.youtube) {
@@ -247,9 +257,7 @@ function pageHome(page) {
 }
 
 function quickGrid() {
-  const items = [{ type: 'liked', id: '', name: 'Lagu yang Disukai', route: '/liked' },
-    ...state.recentContexts.filter((c) => c.type !== 'liked' && (c.type !== 'playlist' || getPlaylist(c.id)))];
-  for (const c of visibleCharts()) if (items.length < 6 && !items.some((x) => x.type === 'chart' && x.id === c.id)) items.push(CTX.chart(c));
+  const items = quickItems();
   return el('div', { class: 'quick-grid' }, items.slice(0, 8).map((c) => el('div', {
     class: 'quick', tabindex: '0', role: 'button', 'data-ctx': ctxKeyOf(c),
     onclick: () => navigate(c.route),

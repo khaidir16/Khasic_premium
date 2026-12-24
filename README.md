@@ -62,6 +62,10 @@ YouTube/YouTube Music atau daftar judul (mis. disalin dari Spotify); kartu lagu 
 **Radar Rilis** (`#/releases`); **Blend** (`#/blend/<uid>`, playlist gabungan selera kamu & teman, dengan % kecocokan).
 Selera untuk Blend dibagikan ke profil hanya bila "Aktivitas teman" aktif.
 
+**Beranda ala Spotify**: chip filter (Semua/Musik/Radio/Rilis baru), akses cepat 8 kotak campuran (Disukai, konteks terakhir,
+Untuk Kamu, radio artis, Daily Mix), *Pilihan minggu ini* dengan sampul editorial, *Lanjutkan mendengarkan*, **Radio artis**
+(`#/artistradio/<id>`: lagu artis + kolaborator + genre yang sama, diperbarui harian), **Rilis Baru Indonesia** (`#/newreleases`).
+
 **Beranda kaya rekomendasi & riwayat**: Sering kamu putar, Lagi dari <artis favorit> (3 baris), Lagu baru untukmu,
 Kolaborasi artis favoritmu, Kenangan (lagu lama yang sering diputar), Populer di genre favoritmu, Indo Pop, K-Pop, Hits dunia.
 Seksi yang butuh internet dimuat saat hampir terlihat (`asyncSection({ lazy: true })`). **Riwayat putar** (`#/history`): semua
@@ -154,4 +158,5 @@ js/foryou.js       Untuk Kamu (mix mingguan) & Radar Rilis
 js/blend.js        Blend (selera kamu + teman)
 js/history.js      Riwayat putar
 js/homefeed.js     rekomendasi tambahan di Beranda
+js/homex.js        chip Beranda, sampul editorial & radio artis, Lanjutkan mendengarkan, Rilis Baru Indonesia
 ```

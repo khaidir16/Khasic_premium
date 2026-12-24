@@ -1305,3 +1305,40 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
 @media (max-width: 760px) {
   .hist-list .dur { min-width: 0; font-size: 11px; }
 }
+
+/* Beranda beragam: chip, sampul radio artis & editorial */
+.home-chips { margin: -6px 0 16px; }
+/* Akses cepat 8 kotak: 4 kolom di layar lebar, 2 kolom selain itu (tidak ada kotak kosong) */
+.quick-grid { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 1280px) { .quick-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 760px) { .home-chips { margin: 14px 0 4px; } }
+.home-chips .tab { font-weight: 600; }
+.ra-cover {
+  position: relative; width: 100%; height: 100%; aspect-ratio: 1; overflow: hidden; background: var(--ra);
+  display: grid; place-items: center; color: #111;
+}
+.ra-label { position: absolute; top: 7%; right: 8%; font-size: clamp(9px, 1vw, 13px); font-weight: 900; letter-spacing: .08em; }
+.ra-ring { width: 54%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.ra-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ra-name { position: absolute; left: 8%; bottom: 7%; right: 8%; font-size: clamp(11px, 1.2vw, 16px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-art .ra-cover { padding: 0; }
+.quick-art .ra-label, .quick-art .ra-name, .lib-cover .ra-label, .lib-cover .ra-name { display: none; }
+.quick-art .ra-ring { width: 70%; }
+.brand-cover { position: relative; width: 100%; height: 100%; aspect-ratio: 1; overflow: hidden; background: linear-gradient(135deg, var(--bc), #121212); container-type: inline-size; }
+.ra-cover { container-type: inline-size; }
+.bc-img { position: absolute; inset: 0; background: center / cover no-repeat; transition: transform .5s var(--ease); }
+.card:hover .bc-img { transform: scale(1.05); }
+.bc-band {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 7% 8% 8%; display: grid; line-height: 1;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .55) 35%, rgba(0, 0, 0, .8));
+}
+.bc-band small {
+  justify-self: start; padding: 3px 7px; margin-bottom: 6px; background: var(--bc); color: #000;
+  font-size: clamp(9px, .9vw, 12px); font-weight: 900; letter-spacing: .06em; transform: skewX(-8deg);
+}
+.bc-band b { color: #fff; font-size: 12.5cqw; font-weight: 900; letter-spacing: -.02em; font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; padding-right: 2px; }
+.bc-band small { font-size: 7.5cqw !important; }
+.ra-label { font-size: 7.5cqw !important; }
+.ra-name { font-size: 9cqw !important; }
+.brand-card .artist { -webkit-line-clamp: 2; }
+.ph-cover .brand-cover, .ph-cover .ra-cover { height: 100%; }
