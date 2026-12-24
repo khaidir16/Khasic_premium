@@ -78,7 +78,7 @@ const on = (name, fn) => bus.addEventListener(name, (e) => fn(e.detail));
 
 const keyOf = (t) => `${t.source}:${t.id}`;
 const isLiked = (t) => state.liked.some((f) => keyOf(f) === keyOf(t));
-const SOURCE_LABEL = { catalog: 'Lagu', youtube: 'YouTube', audius: 'Audius', jamendo: 'Jamendo' };
+const SOURCE_LABEL = { catalog: 'Lagu', youtube: 'YouTube', audius: 'Audius', jamendo: 'Jamendo', radio: 'Radio' };
 
 function fmt(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -285,6 +285,7 @@ const ICONS = {
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   'arrow-up': '<path d="m6 15 6-6 6 6"/>',
   'arrow-down': '<path d="m6 9 6 6 6-6"/>',
+  karaoke: '<path d="m11 7 6 6M4 20l7.5-7.5"/><circle cx="15.5" cy="8.5" r="4.5"/><path d="M3 4l1 1M7 2v1.5M2 7h1.5"/>',
 };
 
 const GLYPH_ICONS = {
@@ -294,7 +295,7 @@ const GLYPH_ICONS = {
   '⤢': 'expand', '⌄': 'chevron-down', '‹': 'chevron-left', '›': 'chevron-right', '⋯': 'more', '♥': 'heart',
   '✕': 'x', '✓': 'check', '⤵': 'play-next', '📻': 'radio', '💿': 'disc', '↗': 'share', '🗑': 'trash', '✎': 'edit',
   '−': 'minus', '🕘': 'clock', '⠿': 'grip', '⎋': 'logout', '🔄': 'sync', '⏹': 'stop', '♪': 'note', '♫': 'note',
-  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down',
+  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down', '🎙': 'karaoke',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

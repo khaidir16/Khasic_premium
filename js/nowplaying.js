@@ -71,6 +71,7 @@ function playbackLabel() {
   if (state.resolving) return 'Mencari…';
   if (pb?.preview) return 'Preview 30 detik';
   if (pb?.kind === 'yt') return 'Diputar via YouTube';
+  if (state.current?.live) return 'Siaran langsung';
   if (state.current && state.current.source !== 'catalog') return `Dari ${SOURCE_LABEL[state.current.source]}`;
   return '';
 }
@@ -87,6 +88,11 @@ async function mountLyrics(container, { compact = false } = {}) {
     return;
   }
   const key = keyOf(t);
+  if (t.source === 'radio') {
+    lyricViews.delete(container);
+    container.replaceChildren(el('p', { class: 'lyr-empty', text: '📻 Siaran radio langsung' }), el('p', { class: 'muted', text: 'Lirik tidak tersedia untuk radio.' }));
+    return;
+  }
   const view = { key, lines: [], active: -1, userScrollAt: 0, compact };
   lyricViews.set(container, view);
   container.replaceChildren(el('p', { class: 'muted', text: 'Memuat lirik…' }));

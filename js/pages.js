@@ -17,6 +17,7 @@ const ROUTES = [
   [/^\/stats$/, pageStats],
   [/^\/admin(?:\/(\w+))?$/, pageAdmin],
   [/^\/featured\/([\w-]+)$/, pageFeatured],
+  [/^\/radio(?:\/([\w-]+))?$/, pageRadio],
 ];
 
 function parseRoute() {
@@ -203,6 +204,9 @@ function pageHome(page) {
       onplay: ctxPlay(`chart:${c.id}`, () => playChart(c.id)),
       ctx: `chart:${c.id}`,
     })))) : null),
+    releases: () => ((state.followed.length || top.length) ? asyncSection('Rilis baru dari artismu', newReleases, releaseCards, { hideOnEmpty: true, hideOnError: true, tall: true }) : null),
+    radio: () => asyncSection('Radio populer', () => radioStations('id').then((l) => l.slice(0, 15)), (l) => radioCards(l, { type: 'radio-cat', id: 'id', name: 'Radio populer', route: '/radio/id' }),
+      { hideOnError: true, tall: true, more: { onclick: () => navigate('/radio') } }),
     audius: () => asyncSection('Trending di Audius (lagu penuh gratis)', trendingAudius, (t) => trackCards(t, CTX.section('Trending Audius')), { tall: true }),
     jamendo: () => (state.keys.jamendo ? asyncSection('Populer di Jamendo', () => searchJamendo(''), (t) => trackCards(t, CTX.section('Populer di Jamendo')), { hideOnError: true, tall: true }) : null),
   };
@@ -237,8 +241,17 @@ function pageSearch(page) {
   page.classList.add('padded');
   const q = (state.route.params.get('q') || '').trim();
   state.filter = state.route.params.get('f') || 'all';
+  if (!q && state.filter === 'lyrics') {
+    page.append(el('h1', { class: 'page-title', text: 'Cari lewat lirik' }),
+      el('p', { class: 'muted', text: 'Ketik potongan lirik yang kamu ingat di kotak pencarian, misalnya "kukira takkan ada kendala".' }));
+    setTimeout(() => input().focus(), 50);
+    return;
+  }
   if (!q) {
     page.append(el('h1', { class: 'page-title', text: 'Jelajahi semua' }));
+    page.append(el('div', { class: 'explore-big' },
+      el('a', { class: 'genre-tile big radio-tile', href: '#/radio' }, el('span', { text: 'Radio FM' }), el('small', { text: 'Siaran langsung' })),
+      el('a', { class: 'genre-tile big lyric-tile', href: '#/search?f=lyrics' }, el('span', { text: 'Cari lewat lirik' }), el('small', { text: 'Ingat liriknya, lupa judulnya?' }))));
     if (visibleCharts().length) page.append(section('Chart', el('div', { class: 'genre-grid' }, visibleCharts().map((c) => genreTile(c.name, c.color, `/chart/${c.id}`)))));
     if (visibleGenres().length) page.append(section('Genre', el('div', { class: 'genre-grid' }, visibleGenres().map((g) => genreTile(g.name, g.color, `/genre/${g.id}`)))));
     return;
@@ -251,7 +264,7 @@ function genreTile(name, color, route) {
   return el('a', { class: 'genre-tile', href: `#${route}`, style: { background: color } }, el('span', { text: name }));
 }
 
-const FILTERS = [['all', 'Semua'], ['songs', 'Lagu'], ['artists', 'Artis'], ['albums', 'Album'], ['audius', 'Audius'], ['jamendo', 'Jamendo'], ['youtube', 'YouTube']];
+const FILTERS = [['all', 'Semua'], ['songs', 'Lagu'], ['artists', 'Artis'], ['albums', 'Album'], ['lyrics', 'Lirik'], ['radio', 'Radio'], ['audius', 'Audius'], ['jamendo', 'Jamendo'], ['youtube', 'YouTube']];
 
 function filterTabs(q) {
   return el('div', { class: 'tabs' }, FILTERS.map(([f, label]) => el('button', {
@@ -278,6 +291,12 @@ function searchResults(q) {
   if (f === 'songs') return [asyncSection('Lagu', () => songs, list)];
   if (f === 'artists') return [asyncSection('Artis', async () => artistsFrom(await songs), (a) => artistCards(a, { wrap: true }))];
   if (f === 'albums') return [asyncSection('Album', () => searchAlbums(q), (a) => albumCards(a, { wrap: true }))];
+  if (f === 'radio') return [asyncSection('Stasiun radio', () => searchRadio(q), (l) => radioCards(l, { type: 'radio-cat', id: q, name: `Radio "${q}"` }, { wrap: true }))];
+  if (f === 'lyrics') {
+    if (!state.keys.youtube) return [el('div', { class: 'info-box' }, 'Cari lewat lirik membutuhkan API key YouTube.', el('button', { class: 'ghost', onclick: openSettings }, 'Isi API key'))];
+    return [el('p', { class: 'muted small', text: `Lagu yang liriknya mengandung "${q}":` }),
+      asyncSection('Cocok dengan lirik', () => lyricsSearch(q), (t) => trackList(t, { context: { ...ctx, name: `Lirik "${q}"` } }))];
+  }
   if (f === 'audius') return [asyncSection('Audius', () => searchAudius(q), list)];
   if (f === 'jamendo') return [asyncSection('Jamendo', () => searchJamendo(q), list)];
   if (f === 'youtube') {
@@ -328,6 +347,10 @@ function searchResults(q) {
       { hideOnEmpty: true, hideOnError: true, more: { label: 'Lihat semua', onclick: () => setFilter('artists') } }),
     asyncSection('Album', async () => (await searchAlbums(q)).slice(0, 10), (a) => albumCards(a),
       { hideOnEmpty: true, hideOnError: true, more: { label: 'Lihat semua', onclick: () => setFilter('albums') } }),
+    looksLikeLyric(q) ? el('div', { class: 'info-box lyric-hint' }, '🎙', ` Ingat liriknya? `,
+      el('button', { class: 'ghost', onclick: () => setFilter('lyrics') }, `Cari "${q}" di lirik lagu`)) : null,
+    asyncSection('Stasiun radio', async () => (await searchRadio(q)).slice(0, 8), (l) => radioCards(l, { type: 'radio-cat', id: q, name: `Radio "${q}"` }),
+      { hideOnEmpty: true, hideOnError: true, more: { label: 'Lihat semua', onclick: () => setFilter('radio') } }),
     asyncSection('Dari Audius (lagu penuh gratis)', async () => (await searchAudius(q)).slice(0, 5),
       (t) => trackList(t, { context: ctx, numbered: false, showAlbum: false }),
       { hideOnEmpty: true, hideOnError: true, more: { label: 'Lihat semua', onclick: () => setFilter('audius') } }),
@@ -716,7 +739,8 @@ function pageLyrics(page) {
   const box = el('div', { class: 'lyrics-wrap' });
   page.append(el('div', { class: 'lyrics-head' },
     t ? img(t.artwork) : null,
-    el('div', { class: 'meta' }, el('div', { class: 'title', text: t ? t.title : 'Lirik' }), t ? el('div', { class: 'artist' }, artistLink(t)) : null)), box);
+    el('div', { class: 'meta' }, el('div', { class: 'title', text: t ? t.title : 'Lirik' }), t ? el('div', { class: 'artist' }, artistLink(t)) : null),
+    t && t.source !== 'radio' ? el('button', { class: 'ghost karaoke-btn', 'data-act': 'karaoke' }, '🎙', ' Mode Karaoke') : null), box);
   mountLyrics(box);
 }
 

@@ -25,6 +25,7 @@ async function updateSuggest() {
     items = [{ type: 'ytlink', q }];
   } else {
     items = [{ type: 'search', q }];
+    if (looksLikeLyric(q) && state.keys.youtube) items.push({ type: 'lyrics', q });
     if (q.length >= 2) {
       const songs = await searchCatalog(q).catch(() => []);
       if (token !== suggestToken) return;
@@ -65,6 +66,8 @@ function renderSuggest() {
       parts = [el('span', { class: 'sug-icon', text: '🔍' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: it.q }))];
     } else if (it.type === 'ytlink') {
       parts = [el('span', { class: 'sug-icon', text: '▶' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: 'Putar link YouTube ini' }))];
+    } else if (it.type === 'lyrics') {
+      parts = [el('span', { class: 'sug-icon', text: '🎙' }), el('div', { class: 'meta' }, el('div', { class: 'title', text: `Cari di lirik: "${it.q}"` }), el('div', { class: 'artist', text: 'Temukan lagu dari potongan liriknya' }))];
     } else if (it.type === 'artist') {
       parts = [img(it.artist.artwork, 'art round'), el('div', { class: 'meta' },
         el('div', { class: 'title', text: it.artist.name }), el('div', { class: 'artist', text: 'Artis' }))];
@@ -96,6 +99,9 @@ function chooseSuggest(i) {
     input().value = it.q;
     commitSearch(it.q);
   } else if (it.type === 'search' || it.type === 'ytlink') {
+    commitSearch(it.q);
+  } else if (it.type === 'lyrics') {
+    state.filter = 'lyrics';
     commitSearch(it.q);
   } else if (it.type === 'artist') {
     addRecent(q);
@@ -222,7 +228,7 @@ function updateNowPlaying() {
 
 function updateNavActive() {
   const p = state.route.path;
-  const section = p === '/' ? 'home' : p === '/search' || p.startsWith('/genre') || p.startsWith('/chart') ? 'search'
+  const section = p === '/' ? 'home' : p.startsWith('/radio') ? 'radio' : p === '/search' || p.startsWith('/genre') || p.startsWith('/chart') ? 'search'
     : p === '/library' ? 'library' : '';
   for (const a of $$('[data-nav]')) a.classList.toggle('active', a.dataset.nav === section);
   for (const b of $$('[data-act=lyrics]')) b.classList.toggle('on', p === '/lyrics');
@@ -257,6 +263,9 @@ const ACTIONS = {
   account: (e, b) => openAccountMenu(b),
   install: () => installApp(),
   'close-dialog': (e, b) => b.closest('dialog')?.close(),
+  voice: () => voiceSearch(),
+  karaoke: () => openKaraoke(),
+  'karaoke-close': () => closeKaraoke(),
 };
 
 /* ---------- Install sebagai aplikasi (PWA) ---------- */
@@ -358,6 +367,7 @@ function init() {
     if (e.target.closest('input, textarea, dialog')) return;
     if (e.key === 'Escape') {
       if (!$('#menu-layer').hidden) closeMenu();
+      else if (karaokeOpen) closeKaraoke();
       else if (npOpen) closeNowPlaying();
     } else if (e.key === '/') {
       e.preventDefault();
@@ -434,6 +444,7 @@ function init() {
   renderRoute();
 
   setupPwa();
+  if (!SpeechRec) $('#mic-btn')?.remove();
   updateAccountUI();
   initCloud();
   loadYouTubeApi();

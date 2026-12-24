@@ -9,10 +9,12 @@ const HOME_SECTIONS = [
   { id: 'mixes', label: 'Mix harian kamu' },
   { id: 'artists', label: 'Artis favoritmu' },
   { id: 'recent', label: 'Terakhir diputar' },
+  { id: 'releases', label: 'Rilis baru dari artismu' },
   { id: 'recommend', label: 'Mungkin kamu suka' },
   { id: 'top', label: 'Top lagu Indonesia' },
   { id: 'albums', label: 'Album populer' },
   { id: 'charts', label: 'Chart' },
+  { id: 'radio', label: 'Radio populer' },
   { id: 'audius', label: 'Trending di Audius' },
   { id: 'jamendo', label: 'Populer di Jamendo' },
 ];

@@ -26,6 +26,7 @@
         <a class="logo" href="#/" aria-label="MusikKu"><img src="icons/logo.svg" alt=""><span>Musik<b>Ku</b></span></a>
         <a class="nav" href="#/" data-nav="home">🏠 <span>Beranda</span></a>
         <a class="nav" href="#/search" data-nav="search">🔍 <span>Cari</span></a>
+        <a class="nav" href="#/radio" data-nav="radio">📻 <span>Radio</span></a>
       </nav>
       <section class="side-box side-lib">
         <div class="side-lib-head">
@@ -53,6 +54,7 @@
           <span class="search-icon" aria-hidden="true">🔍</span>
           <input id="search-input" type="search" placeholder="Apa yang ingin kamu dengarkan?"
                  aria-label="Cari lagu atau artis" aria-autocomplete="list" aria-controls="suggest">
+          <button type="button" id="mic-btn" class="icon mic-btn" data-act="voice" title="Cari dengan suara" aria-label="Cari dengan suara">🎤</button>
           <ul id="suggest" class="suggest" role="listbox" hidden></ul>
         </form>
       </header>
@@ -101,6 +103,7 @@
   <nav class="bottom-nav">
     <a href="#/" data-nav="home"><span>🏠</span>Beranda</a>
     <a href="#/search" data-nav="search"><span>🔍</span>Cari</a>
+    <a href="#/radio" data-nav="radio"><span>📻</span>Radio</a>
     <a href="#/library" data-nav="library"><span>📚</span>Koleksi</a>
   </nav>
 
@@ -134,6 +137,7 @@
         <span id="np-source" class="muted small"></span>
         <div>
           <button class="icon" data-act="np-lyrics" title="Lirik" aria-label="Lirik">🎤</button>
+          <button class="icon" data-act="karaoke" title="Mode Karaoke" aria-label="Mode Karaoke">🎙</button>
           <button class="icon" data-act="sleep" title="Timer tidur" aria-label="Timer tidur">🌙</button>
           <button class="icon" data-act="share" title="Bagikan" aria-label="Bagikan">↗</button>
           <button class="icon" data-act="queue" title="Antrian" aria-label="Antrian">☰</button>
@@ -144,6 +148,20 @@
         <div id="np-lyrics-body" class="np-lyrics-body"></div>
       </section>
     </div>
+  </div>
+
+  <div id="karaoke" class="karaoke" hidden>
+    <header class="k-head">
+      <span class="k-badge">🎙 Karaoke</span>
+      <span id="k-title" class="k-title"></span>
+      <button class="icon big" data-act="karaoke-close" aria-label="Tutup karaoke">✕</button>
+    </header>
+    <div id="k-stage" class="k-stage"></div>
+    <footer class="k-foot">
+      <button class="icon big" data-act="prev" aria-label="Sebelumnya">⏮</button>
+      <button class="play big" data-act="play" aria-label="Putar">▶</button>
+      <button class="icon big" data-act="next" aria-label="Berikutnya">⏭</button>
+    </footer>
   </div>
 
   <div id="menu-layer" class="menu-layer" hidden></div>
@@ -234,6 +252,7 @@
   <script src="js/ui.js"></script>
   <script src="js/player.js"></script>
   <script src="js/nowplaying.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/main.js"></script>

@@ -125,6 +125,7 @@ function positionYouTube() {
     wrap.removeAttribute('style');
     wrap.classList.remove('in-np');
   }
+  wrap.classList.toggle('in-karaoke', karaokeOpen && isYouTube());
 }
 
 function stopAll() {
@@ -140,6 +141,7 @@ function stopAll() {
 
 async function resolvePlayback(t) {
   if (t.source === 'youtube') return { kind: 'yt', ids: [t.id], i: 0 };
+  if (t.source === 'radio') { radioClicked(t); return { kind: 'audio', src: t.src, live: true }; }
   if (t.source !== 'catalog') return { kind: 'audio', src: t.src };
   if (state.keys.youtube) {
     try {
@@ -372,6 +374,7 @@ function playFromUserQueue(i) {
 
 async function similarPool(seed) {
   let pool = [];
+  if (seed.source === 'radio') return { pool: await radioStations('id').catch(() => []), top: [] };
   if (seed.source === 'catalog' && seed.artistId) pool = await artistSongs(seed.artistId).catch(() => []);
   else if (seed.source === 'catalog' || seed.source === 'youtube') pool = await searchCatalog(mainArtist(seed.artist) || seed.title).catch(() => []);
   else if (seed.source === 'audius') pool = await trendingAudius().catch(() => []);
@@ -427,6 +430,7 @@ function getDuration() {
 }
 
 function seek(sec) {
+  if (state.current?.live) return;
   if (isYouTube()) {
     if (ytReady) ytPlayer.seekTo(sec, true);
   } else if (audio.getAttribute('src')) {
@@ -564,8 +568,11 @@ function tick() {
   }
   const shown = seeking.size ? ([...seeking][0].value / 1000) * dur : cur;
   for (const n of $$('.time-cur')) n.textContent = fmt(shown);
-  for (const n of $$('.time-dur')) n.textContent = fmt(dur);
+  const live = !!state.current?.live;
+  for (const n of $$('.time-dur')) n.textContent = live ? 'LIVE' : fmt(dur);
+  document.body.classList.toggle('is-live', live);
   const bar = $('#mini-progress');
   if (bar) bar.style.width = dur ? `${(cur / dur) * 100}%` : '0';
   syncLyrics(cur);
+  syncKaraoke(cur);
 }
