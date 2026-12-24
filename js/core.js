@@ -298,7 +298,7 @@ const GLYPH_ICONS = {
   '⤢': 'expand', '⌄': 'chevron-down', '‹': 'chevron-left', '›': 'chevron-right', '⋯': 'more', '♥': 'heart',
   '✕': 'x', '✓': 'check', '⤵': 'play-next', '📻': 'radio', '💿': 'disc', '↗': 'share', '🗑': 'trash', '✎': 'edit',
   '−': 'minus', '🕘': 'clock', '⠿': 'grip', '⎋': 'logout', '🔄': 'sync', '⏹': 'stop', '♪': 'note', '♫': 'note',
-  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down', '🎙': 'karaoke', '👥': 'users',
+  '🛡': 'shield', '📣': 'megaphone', '🔧': 'wrench', '👁': 'eye', '⬆': 'arrow-up', '⬇︎': 'arrow-down', '🎙': 'karaoke', '👥': 'users', '🎧': 'users',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -986,3 +986,30 @@ body.story-on { overflow: hidden; }
 .stack a:first-child { margin-left: 0; }
 .stack .avatar { width: 28px; height: 28px; border: 2px solid var(--bg); font-size: 12px; }
 .ph-cover .avatar.xl { display: grid; place-items: center; }
+
+/* =====================================================================
+   Tahap D: Dengar Bareng
+   ===================================================================== */
+.jam-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--player-h) + 10px); z-index: 11;
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; max-width: calc(100vw - 24px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 85%, #000), #0a7f9c); color: #000; box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  animation: page-in .3s var(--ease);
+}
+.jam-info { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; }
+.jam-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jam-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; flex: none; animation: pulse 1.6s ease-in-out infinite; }
+.jam-bar .stack .avatar { width: 26px; height: 26px; border-color: color-mix(in srgb, var(--accent) 85%, #000); }
+.jam-bar .ghost { border-color: rgba(0, 0, 0, .5); color: #000; }
+.jam-bar .icon { color: #000; }
+body.jam-on.yt-on .yt-wrap:not(.in-np):not(.in-karaoke) { bottom: calc(var(--player-h) + 66px); }
+.jam-head { display: flex; align-items: center; gap: 12px; }
+.jam-head .page-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.jam-join .jam-hero { margin: 0 auto 12px; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), #19b4c9); color: #000; }
+.jam-join .jam-hero .ic { width: 48px; height: 48px; }
+.jam-start { margin-bottom: 16px; }
+@media (max-width: 760px) {
+  .jam-bar { bottom: calc(var(--player-h) + 10px); left: 8px; right: 8px; transform: none; border-radius: 12px; }
+}
+body.jam-on .page { padding-bottom: 140px; }
+@media (max-width: 760px) { body.jam-on .page.padded, body.jam-on .page-content { padding-bottom: 170px; } }

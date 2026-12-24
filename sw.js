@@ -2,7 +2,7 @@
 /* Service worker: membuat MusikKu bisa di-install & tampilan aplikasi tetap terbuka saat offline.
    Hanya file milik aplikasi yang di-cache; musik, video, dan data API tidak pernah disimpan. */
 
-const VERSION = 'musikku-v6';
+const VERSION = 'musikku-v7';
 const SHELL = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const SHELL = [
   './js/extras.js',
   './js/wrapped.js',
   './js/social.js',
+  './js/jam.js',
   './js/admin.js',
   './js/pages.js',
   './js/main.js',

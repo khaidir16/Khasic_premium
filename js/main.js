@@ -268,6 +268,7 @@ const ACTIONS = {
   'karaoke-close': () => closeKaraoke(),
   'story-close': () => closeWrapped(),
   wrapped: () => openWrapped(),
+  jam: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()),
 };
 
 /* ---------- Install sebagai aplikasi (PWA) ---------- */
@@ -414,6 +415,12 @@ function init() {
     if (routeName() === 'lyrics') setPageColor($('#page'), dominantColor(state.current?.artwork));
   });
   on('playstate', () => publishNowPlaying());
+  let jamSig = '';
+  on('jam', () => {
+    const d = jam.data || {};
+    const sig = JSON.stringify([Object.keys(d.members || {}), (d.queue || []).map(keyOf), d.now?.track && keyOf(d.now.track)]);
+    if (sig !== jamSig) { jamSig = sig; if (routeName() === 'jam') renderRoute({ keepScroll: true }); }
+  });
   on('friends', () => { for (const box of $$('.activity-box')) box.replaceChildren(activityList()); });
   on('shared', () => {
     const p = routeName() === 'playlist' && getPlaylist(state.route.path.split('/')[2]);

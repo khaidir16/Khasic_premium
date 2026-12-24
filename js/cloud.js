@@ -112,8 +112,9 @@ async function onUserChanged(user) {
   }
   emit('account');
   watchFriends();
-  if (!user) return;
+  if (!user) { if (jam.id) stopJamLocal(); return; }
   publishNowPlaying();
+  resumeJam();
   try {
     await syncOnLogin();
     toast(`Masuk sebagai ${cloud.user.name} • koleksi tersinkron`);
@@ -223,6 +224,7 @@ function openAccountMenu(anchor) {
   openMenu([
     { icon: '👤', label: 'Profil saya', action: () => navigate(`/u/${cloud.user.uid}`) },
     { icon: '👥', label: 'Aktivitas teman', action: () => navigate('/friends') },
+    { icon: '🎧', label: jamActive() ? 'Buka Dengar Bareng' : 'Mulai Dengar Bareng', action: () => (jamActive() ? navigate(`/jam/${jam.id}`) : startJam()) },
     cloud.isAdmin ? { icon: '🛡', label: cloud.isSuper ? 'Panel Admin (superadmin)' : 'Panel Admin', action: () => navigate('/admin') } : null,
     { icon: '🔄', label: 'Sinkronkan sekarang', action: () => pushLibrary(true).then(() => toast('Koleksi tersinkron')).catch((e) => toast(e.message)) },
     { icon: '⎋', label: 'Keluar', action: signOut },

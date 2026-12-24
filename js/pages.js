@@ -21,6 +21,7 @@ const ROUTES = [
   [/^\/u\/([\w-]+)$/, pageProfile],
   [/^\/friends$/, pageFriends],
   [/^\/p\/([\w-]+)$/, pageShared],
+  [/^\/jam\/([\w-]+)$/, pageJam],
 ];
 
 function parseRoute() {
@@ -715,6 +716,12 @@ function pageMix(page, n) {
 function pageQueue(page) {
   page.classList.add('padded');
   page.append(el('h1', { class: 'page-title', text: 'Antrian' }));
+  if (jamActive()) {
+    page.append(el('div', { class: 'info-box' }, '👥', ' Kamu sedang Dengar Bareng. Lagu yang ditambahkan masuk ke antrian bersama. ',
+      el('a', { class: 'ghost', href: `#/jam/${jam.id}` }, 'Buka sesi')));
+  } else if (cloud.enabled) {
+    page.append(el('button', { class: 'ghost jam-start', 'data-act': 'jam' }, '👥', ' Mulai Dengar Bareng'));
+  }
   if (!state.current) {
     page.append(el('p', { class: 'muted', text: 'Belum ada yang diputar.' }));
     return;

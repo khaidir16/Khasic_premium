@@ -205,6 +205,7 @@ async function playTrack(t, autoplay = true) {
   saveQueueState();
   addHistory(t);
   emit('track', t);
+  jamPublish({ pos: 0, playing: autoplay });
 
   let pb;
   try {
@@ -250,6 +251,7 @@ function togglePlay() {
     return;
   }
   if (!state.loaded || !state.playback) return playTrack(state.current);
+  jamPublish({ playing: !state.isPlaying, pos: getTime() });
   if (isYouTube()) {
     if (!ytReady) return;
     if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
@@ -300,6 +302,10 @@ function prev() {
 }
 
 function onEnded() {
+  if (jamActive()) {
+    if (!jam.isHost) { setPlaying(false); return; } // host yang menentukan lagu berikutnya
+    if (state.repeat !== 'one' && jamAdvance()) return;
+  }
   if (state.sleep?.eot) {
     state.sleep = null;
     updateSleepUI();
@@ -319,6 +325,7 @@ function onEnded() {
 /* ---------- Antrian manual ---------- */
 
 function addToQueue(t) {
+  if (jamActive()) return jamQueueAdd(t);
   state.userQueue.push(t);
   saveQueueState();
   emit('queue');
@@ -327,6 +334,7 @@ function addToQueue(t) {
 }
 
 function playNext(t) {
+  if (jamActive()) return jamQueueAdd(t, true);
   state.userQueue.unshift(t);
   saveQueueState();
   emit('queue');
@@ -431,6 +439,7 @@ function getDuration() {
 
 function seek(sec) {
   if (state.current?.live) return;
+  jamPublish({ pos: sec });
   if (isYouTube()) {
     if (ytReady) ytPlayer.seekTo(sec, true);
   } else if (audio.getAttribute('src')) {
@@ -576,4 +585,5 @@ function tick() {
   if (bar) bar.style.width = dur ? `${(cur / dur) * 100}%` : '0';
   syncLyrics(cur);
   syncKaraoke(cur);
+  syncJam();
 }
