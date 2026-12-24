@@ -4,11 +4,14 @@
     "ignore": [
       "firebase.json",
       "firestore.rules",
-      "**/.*",
-      "**/.*/**",
+      ".git/**",
+      ".firebase/**",
+      ".gitignore",
+      ".firebaserc",
       "**/*.md",
       "**/node_modules/**",
-      "js/config.example.js"
+      "js/config.example.js",
+      "android/**"
     ],
     "headers": [
       {
@@ -26,6 +29,32 @@
           {
             "key": "Cache-Control",
             "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=300"
+          }
+        ]
+      },
+      {
+        "source": "/download/*.apk",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.android.package-archive"
+          },
+          {
+            "key": "Content-Disposition",
+            "value": "attachment; filename=\"MusikKu.apk\""
           }
         ]
       }

@@ -47,6 +47,13 @@ mode maintenance, pengumuman di Beranda, susunan bagian Beranda/chart/genre, **P
 perbaikan video YouTube sebuah lagu (dikunci untuk semua pengguna), statistik (pengguna, lagu diputar, kuota
 YouTube, lagu terpopuler), dan kelola admin. Superadmin dikunci di `firestore.rules`.
 
+**Aplikasi Android (Trusted Web Activity)**: proyek di `android/` (lihat `android/README.md`), APK siap pasang di
+`https://khasic-8137b.web.app/download/MusikKu.apk`, AAB siap unggah ke Google Play.
+
+**Fitur tambahan**: cari lewat lirik & suara, Rilis Baru, Radio FM (LIVE), Mode Karaoke, Wrapped versi cerita (gambar 1080×1920),
+profil & ikuti teman, Aktivitas teman, bagikan playlist & playlist kolaborasi, Dengar Bareng (Jam),
+notifikasi push dari Panel Admin, pengumuman bergambar & terjadwal.
+
 ## Sumber data
 
 | Bagian | Sumber | Butuh key? |

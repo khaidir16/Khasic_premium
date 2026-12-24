@@ -1,0 +1,53 @@
+plugins { id "com.android.application" }
+
+// Ubah di sini bila domain aplikasi web berganti
+def twaHost = "khasic-8137b.web.app"
+def twaUrl = "https://" + twaHost + "/"
+
+android {
+    namespace "app.musikku.twa"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "app.musikku.twa"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        manifestPlaceholders = [hostName: twaHost, launchUrl: twaUrl]
+        resValue "string", "app_name", "MusikKu"
+        resValue "string", "launch_url", twaUrl
+        resValue "string", "asset_statements",
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + twaHost + "\\\" } }]"
+    }
+
+    signingConfigs {
+        release {
+            def ks = file(System.getenv("MUSIKKU_KEYSTORE") ?: "../musikku-release.jks")
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv("MUSIKKU_KEYSTORE_PASSWORD")
+                keyAlias "musikku"
+                keyPassword System.getenv("MUSIKKU_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    buildFeatures {
+        resValues true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+}

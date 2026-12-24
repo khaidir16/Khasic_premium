@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.musikku.twa",
+    "sha256_cert_fingerprints": [
+      "A2:44:FE:59:50:A0:3D:92:7F:AF:1E:8E:A4:75:6A:A1:BD:F1:56:63:14:EA:13:DF:85:1F:55:B9:9F:F7:1E:63"
+    ]
+  }
+}]

@@ -290,6 +290,9 @@ async function installApp() {
     updateInstallUI();
   } else if (isIOS()) {
     $('#dlg-install').showModal();
+  } else if (/Android/.test(navigator.userAgent)) {
+    location.href = 'download/MusikKu.apk';
+    toast('Mengunduh MusikKu.apk… buka file setelah selesai untuk memasang.');
   } else {
     toast('Buka menu browser (⋮) lalu pilih "Install aplikasi" / "Tambahkan ke layar utama".');
   }
