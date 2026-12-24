@@ -81,7 +81,7 @@ sebagai default (file `config.local.js` tidak ikut di-commit, lihat `.gitignore`
    firebase use --add            # pilih project
    firebase deploy               # hosting + firestore.rules
    ```
-   Aplikasi tersedia di `https://<project-id>.web.app`. Tambahkan domain itu ke pembatasan *Websites* API key YouTube.
+   Aplikasi tersedia di `https://<project-id>.web.app` (produksi saat ini: https://khasic-8137b.web.app). Tambahkan domain itu ke pembatasan *Websites* API key YouTube.
 
 Tanpa `firebase-config.js` (null), MusikKu tetap berjalan penuh secara lokal tanpa akun.
 
