@@ -49,9 +49,9 @@ function openWrapped(days = statsDays) {
       el('img', { class: 'st-logo', src: 'icons/logo.svg', alt: '' }), label(PERIOD_LABEL[days] || ''),
       big(`${brandName()} Wrapped`, 'xl'), el('p', { class: 'st-p', text: 'Yuk lihat perjalanan musikmu! Ketuk kanan untuk lanjut →' })] },
     { bg: 'linear-gradient(160deg,#ff4f8b,#7c5cff)', body: [
-      label('Kamu mendengarkan musik selama'), big(min.toLocaleString('id-ID'), 'xxl'), big('menit'),
+      label('Kamu mendengarkan musik selama'), big(min.toLocaleString(LOCALE), 'xxl'), big('menit'),
       el('p', { class: 'st-p', text: minutesComparison(min) }),
-      el('p', { class: 'st-p dim', text: `${s.plays.toLocaleString('id-ID')} lagu diputar • ${s.topArtists.length} artis berbeda` })] },
+      el('p', { class: 'st-p dim', text: `${s.plays.toLocaleString(LOCALE)} lagu diputar • ${s.topArtists.length} artis berbeda` })] },
     topA && { bg: 'linear-gradient(160deg,#ff8a00,#e8115b)', body: [
       label('Artis teratasmu'), img(topA.artwork, 'st-art round', 600), big(topA.name, 'lg'),
       el('p', { class: 'st-p', text: `${topA.count}× diputar • ${fmtTotal(topA.sec)}` })] },
@@ -87,7 +87,7 @@ function summaryCard({ s, min, persona }) {
       el('div', {}, el('small', { text: 'Top artis' }), el('ol', {}, s.topArtists.slice(0, 5).map((a) => el('li', { text: a.name })))),
       el('div', {}, el('small', { text: 'Top lagu' }), el('ol', {}, s.topTracks.slice(0, 5).map((x) => el('li', { text: x.track.title }))))),
     el('div', { class: 'st-sum-grid' },
-      el('div', {}, el('small', { text: 'Menit mendengarkan' }), el('b', { text: min.toLocaleString('id-ID') })),
+      el('div', {}, el('small', { text: 'Menit mendengarkan' }), el('b', { text: min.toLocaleString(LOCALE) })),
       el('div', {}, el('small', { text: 'Kepribadian' }), el('b', { text: persona.name }))));
 }
 
@@ -217,7 +217,7 @@ async function renderWrappedImage() {
   ctx.fillText(`${brandName()} Wrapped`, 196, 158);
   ctx.font = font(600, 34);
   ctx.fillStyle = 'rgba(255,255,255,.8)';
-  ctx.fillText(PERIOD_LABEL[days] || '', 196, 202);
+  ctx.fillText(tr(PERIOD_LABEL[days] || ''), 196, 202);
 
   if (artistImg) {
     ctx.save();
@@ -228,7 +228,7 @@ async function renderWrappedImage() {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   ctx.font = font(600, 34);
-  ctx.fillText('Artis teratas', W / 2, 730);
+  ctx.fillText(tr('Artis teratas'), W / 2, 730);
   ctx.fillStyle = '#fff';
   ctx.font = font(800, 72);
   ctx.fillText(fitText(ctx, topA?.name || '-', W - 160), W / 2, 815);
@@ -239,7 +239,7 @@ async function renderWrappedImage() {
   ctx.fill();
   ctx.fillStyle = '#1ed760';
   ctx.font = font(800, 36);
-  ctx.fillText('TOP 5 LAGU', 110, 950);
+  ctx.fillText(tr('TOP 5 LAGU'), 110, 950);
   s.topTracks.slice(0, 5).forEach((x, i) => {
     const y = 990 + i * 116;
     ctx.fillStyle = 'rgba(255,255,255,.6)';
@@ -260,13 +260,13 @@ async function renderWrappedImage() {
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.75)';
     ctx.font = font(600, 28);
-    ctx.fillText(label, x + 30, 1728);
+    ctx.fillText(tr(label), x + 30, 1728);
     ctx.fillStyle = '#fff';
     ctx.font = font(800, 50);
     ctx.fillText(fitText(ctx, value, 400), x + 30, 1795);
   };
-  box(60, 'Menit mendengarkan', min.toLocaleString('id-ID'));
-  box(570, 'Kepribadian', persona.name);
+  box(60, 'Menit mendengarkan', min.toLocaleString(LOCALE));
+  box(570, 'Kepribadian', tr(persona.name));
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,.6)';
@@ -282,7 +282,7 @@ async function shareWrappedImage() {
   const file = new File([blob], `${brandName()}-wrapped.png`, { type: 'image/png' });
   try {
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: `${brandName()} Wrapped`, text: `${brandName()} Wrapped aku 🎧` });
+      await navigator.share({ files: [file], title: `${brandName()} Wrapped`, text: tr(`${brandName()} Wrapped aku 🎧`) });
       return;
     }
   } catch (err) {

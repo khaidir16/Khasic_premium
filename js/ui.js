@@ -405,7 +405,8 @@ function trackShareUrl(t) {
 }
 
 async function shareLink(title, url) {
-  const text = `Dengarkan "${title}" di ${brandName()}`;
+  title = tr(title);
+  const text = tr(`Dengarkan "${title}" di ${brandName()}`);
   try {
     if (navigator.share) {
       await navigator.share({ title, text, url: url || undefined });

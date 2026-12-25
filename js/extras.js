@@ -99,7 +99,7 @@ function relativeDate(iso) {
   if (days === 1) return 'Kemarin';
   if (days < 7) return `${days} hari lalu`;
   if (days < 30) return `${Math.floor(days / 7)} minggu lalu`;
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /* ---------- Radio FM online (Radio Browser, gratis) ---------- */

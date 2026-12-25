@@ -202,7 +202,7 @@ async function runImport() {
     }
     if (!result || isCancelled()) return;
     if (!result.tracks.length) throw new Error('Tidak ada lagu yang bisa diimpor.');
-    const name = $('#imp-name').value.trim() || result.name || `Impor ${new Date().toLocaleDateString('id-ID')}`;
+    const name = $('#imp-name').value.trim() || result.name || `Impor ${new Date().toLocaleDateString(LOCALE)}`;
     const p = createPlaylist({ name: name.slice(0, 100), tracks: result.tracks, open: false });
     bumpCounter('import');
     const miss = result.missing || [];

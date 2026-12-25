@@ -399,6 +399,7 @@ function openSettings() {
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
+  for (const r of $$('input[name=opt-lang]')) r.checked = r.value === LANG;
   for (const r of $$('input[name=opt-fade]')) r.checked = Number(r.value) === state.fadeSec;
   $('#fade-ios-note').hidden = !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   for (const r of $$('input[name=opt-theme]')) r.checked = r.value === state.theme;
@@ -464,6 +465,7 @@ function init() {
     for (const k of [...cache.keys()]) if (k.startsWith('jamendo|') || k.startsWith('yt|')) cache.delete(k);
     toast('Pengaturan disimpan');
     renderRoute({ keepScroll: true });
+    setLang($('input[name=opt-lang]:checked')?.value || LANG);
   });
 
   setupSearch();

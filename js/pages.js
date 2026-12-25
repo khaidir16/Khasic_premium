@@ -493,7 +493,7 @@ function pageAlbum(page, id) {
         { icon: '↗', label: 'Bagikan', action: () => shareLink(`${album.name} — ${album.artist}`, tracks[0]?.link?.split('?')[0] || '') },
       ], e.currentTarget),
     }, '⋯');
-    const date = album.date ? new Date(album.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const date = album.date ? new Date(album.date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
     head.replaceWith(pageHeader({
       cover: img(album.artwork, '', 600), kind: album.type, title: album.name,
@@ -833,9 +833,9 @@ function pageStats(page) {
     el('span', { class: 'wc-icon', text: '▶' }), el('div', {}, el('b', { text: 'Putar Wrapped kamu' }), el('small', { text: 'Cerita perjalanan musikmu, bisa dibagikan ke IG Story/WA' }))));
   const shareText = `${Math.round(s.sec / 60)} menit mendengarkan musik di ${brandName()}. Artis teratas: ${topA?.name}. Lagu teratas: ${topT?.track.title} — ${topT?.track.artist}.`;
   const wrapped = el('div', { class: 'wrapped' },
-    el('div', { class: 'w-big' }, el('b', { text: Math.round(s.sec / 60).toLocaleString('id-ID') }), ' menit mendengarkan'),
+    el('div', { class: 'w-big' }, el('b', { text: Math.round(s.sec / 60).toLocaleString(LOCALE) }), ' menit mendengarkan'),
     el('div', { class: 'w-grid' },
-      el('div', {}, el('small', { text: 'Lagu diputar' }), el('b', { text: s.plays.toLocaleString('id-ID') })),
+      el('div', {}, el('small', { text: 'Lagu diputar' }), el('b', { text: s.plays.toLocaleString(LOCALE) })),
       el('div', {}, el('small', { text: 'Artis berbeda' }), el('b', { text: String(s.topArtists.length) })),
       el('div', {}, el('small', { text: 'Artis teratas' }), el('b', { text: topA?.name || '-' })),
       el('div', {}, el('small', { text: 'Lagu teratas' }), el('b', { text: topT?.track.title || '-' }))),

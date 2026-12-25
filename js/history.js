@@ -22,11 +22,11 @@ function historyDayLabel(ts) {
   const diff = Math.round((today - day) / 86400e3);
   if (diff === 0) return 'Hari ini';
   if (diff === 1) return 'Kemarin';
-  if (diff < 7) return d.toLocaleDateString('id-ID', { weekday: 'long' });
-  return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: today.getFullYear() === d.getFullYear() ? undefined : 'numeric' });
+  if (diff < 7) return d.toLocaleDateString(LOCALE, { weekday: 'long' });
+  return d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: today.getFullYear() === d.getFullYear() ? undefined : 'numeric' });
 }
 
-const fmtClock = (ts) => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const fmtClock = (ts) => new Date(ts).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 function fmtListened(s) {
   if (!s) return '';
   if (s < 60) return `${s} dtk`;

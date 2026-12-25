@@ -2,7 +2,7 @@
 /* Pencapaian (lencana) dari kebiasaan mendengarkan. Dihitung di perangkat; lencana tertinggi ditampilkan di profil publik. */
 
 const TIER_NAMES = ['Perunggu', 'Perak', 'Emas', 'Platinum'];
-const fmtN = (n) => n.toLocaleString('id-ID');
+const fmtN = (n) => n.toLocaleString(LOCALE);
 
 const BADGES = [
   { id: 'plays', emoji: '🎵', name: 'Pendengar', tiers: [10, 100, 500, 1000], unit: 'lagu', desc: (n) => `Dengarkan ${fmtN(n)} lagu (min. 30 detik)`, value: (s) => s.plays },
@@ -135,7 +135,7 @@ function badgeTile(b, st, got) {
       done ? null : el('div', { class: 'badge-progress', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
         el('div', { style: { width: `${pct}%` } })),
       el('small', { class: 'muted', text: done
-        ? `Didapat ${new Date(at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`
+        ? `Didapat ${new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}`
         : `${fmtN(Math.min(v, next))} / ${fmtN(next)}${b.unit ? ` ${b.unit}` : ''}` })));
 }
 

@@ -446,7 +446,7 @@ function adminPengumuman(body) {
   const update = () => {
     const c = cur();
     preview.replaceChildren(announcementBanner(c, { preview: true }) || el('p', { class: 'muted', text: 'Tulis pengumuman untuk melihat pratinjau.' }));
-    const f = (ms) => new Date(ms).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    const f = (ms) => new Date(ms).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
     sched.textContent = c.start || c.end
       ? `Tampil ${c.start ? `mulai ${f(c.start)}` : 'mulai sekarang'}${c.end ? ` sampai ${f(c.end)}` : ' tanpa batas'}.${c.end && c.end < Date.now() ? ' ⚠ Waktu selesai sudah lewat.' : ''}`
       : 'Tanpa jadwal: tampil selama diaktifkan.';
@@ -534,7 +534,7 @@ async function adminLagu(body) {
       return el('li', { class: 'fix-row' },
         el('img', { src: ytThumb(d.ids[0]), alt: '' }),
         el('div', { class: 'meta' }, el('div', { class: 'title', text: t ? `${t.title} — ${t.artist}` : d.key }),
-          el('div', { class: 'artist', text: `oleh ${d.by || '-'} • ${new Date(d.at).toLocaleString('id-ID')}` })),
+          el('div', { class: 'artist', text: `oleh ${d.by || '-'} • ${new Date(d.at).toLocaleString(LOCALE)}` })),
         t ? el('button', { class: 'ghost small', onclick: () => openFixDialog(t) }, 'Ubah') : null);
     })));
   } catch (err) {
@@ -571,19 +571,19 @@ async function adminStatistik(body) {
         statCard('Diputar 7 hari', per.reduce((s, p) => s + p.plays, 0))),
       el('div', { class: 'admin-card' }, el('h2', { text: 'Kuota YouTube hari ini' }),
         el('div', { class: 'quota' }, el('div', { class: `quota-fill${units > 8000 ? ' high' : ''}`, style: { width: `${Math.min(100, units / 100)}%` } })),
-        el('p', { class: 'muted small', text: `±${units.toLocaleString('id-ID')} dari 10.000 unit (${today.yt} lagu baru dicocokkan). Lagu yang sudah ada di cache tidak memakai kuota. Reset tiap hari ±15.00 WIB.` })),
+        el('p', { class: 'muted small', text: `±${units.toLocaleString(LOCALE)} dari 10.000 unit (${today.yt} lagu baru dicocokkan). Lagu yang sudah ada di cache tidak memakai kuota. Reset tiap hari ±15.00 WIB.` })),
       el('div', { class: 'admin-card' }, el('h2', { text: 'Lagu diputar per hari' }),
         el('div', { class: 'bars' }, per.map((p) => el('div', { class: 'bar-col', title: `${p.day}: ${p.plays} putar` },
           el('span', { class: 'bar-val', text: String(p.plays) }),
           el('div', { class: 'bar', style: { height: `${(p.plays / maxPlays) * 100}%` } }),
-          el('span', { class: 'bar-day', text: new Date(`${p.day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'short' }) }))))),
+          el('span', { class: 'bar-day', text: new Date(`${p.day}T12:00:00+07:00`).toLocaleDateString(LOCALE, { weekday: 'short' }) }))))),
       el('div', { class: 'admin-card' }, el('h2', { text: 'Lagu terpopuler (semua pengguna)' }),
         topTracks.length ? trackList(topTracks, { context: CTX.section('Terpopuler di aplikasi'), showAlbum: false }) : el('p', { class: 'muted', text: 'Belum ada data. Lagu dihitung setelah diputar 30 detik.' })),
       el('div', { class: 'admin-card' }, el('h2', { text: 'Pengguna terakhir aktif' }),
         el('ul', { class: 'user-list' }, profiles.slice(0, 20).map((p) => el('li', {},
           p.photo ? el('img', { src: p.photo, alt: '', referrerpolicy: 'no-referrer' }) : el('span', { class: 'acc-icon' }, '👤'),
           el('div', { class: 'meta' }, el('div', { class: 'title', text: p.name || p.email }), el('div', { class: 'artist', text: p.email })),
-          el('span', { class: 'muted small', text: p.lastSeen ? new Date(p.lastSeen).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '' }))))));
+          el('span', { class: 'muted small', text: p.lastSeen ? new Date(p.lastSeen).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }) : '' }))))));
     $$('.tracks .track', box).forEach((li, i) => {
       const d = li.querySelector('.dur');
       if (d && topTracks[i]) d.textContent = `${topTracks[i].count}×`;
@@ -594,7 +594,7 @@ async function adminStatistik(body) {
 }
 
 function statCard(label, value) {
-  return el('div', { class: 'stat-card' }, el('b', { text: Number(value).toLocaleString('id-ID') }), el('span', { text: label }));
+  return el('div', { class: 'stat-card' }, el('b', { text: Number(value).toLocaleString(LOCALE) }), el('span', { text: label }));
 }
 
 function adminAdmins(body) {

@@ -156,7 +156,7 @@ function adminNotifikasi(body) {
     history.replaceChildren(qs.empty ? el('p', { class: 'muted', text: 'Belum ada notifikasi terkirim.' }) : el('ul', { class: 'order-list' }, qs.docs.map((d) => {
       const x = d.data();
       return el('li', { class: 'order-row' }, el('div', { class: 'meta' }, el('div', { class: 'title', text: x.title }),
-        el('div', { class: 'artist', text: `${new Date(x.at).toLocaleString('id-ID')} • terkirim ${x.sent}, gagal ${x.failed} • oleh ${x.by}` })));
+        el('div', { class: 'artist', text: `${new Date(x.at).toLocaleString(LOCALE)} • terkirim ${x.sent}, gagal ${x.failed} • oleh ${x.by}` })));
     })));
   }).catch((err) => history.replaceChildren(errorBox(err)));
   loadHistory();

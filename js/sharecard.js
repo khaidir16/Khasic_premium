@@ -134,7 +134,7 @@ function renderCard(canvas) {
   }
   ctx.fillStyle = '#fff';
   ctx.font = cardFont(800, 40);
-  ctx.fillText(`Dengarkan di ${brandName()}`, 236, H - 160);
+  ctx.fillText(tr(`Dengarkan di ${brandName()}`), 236, H - 160);
   ctx.font = cardFont(600, 30);
   ctx.fillStyle = 'rgba(255,255,255,.7)';
   ctx.fillText(location.host || '', 236, H - 118);

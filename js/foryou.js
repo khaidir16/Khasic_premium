@@ -160,18 +160,18 @@ function pageForYou(page) {
     head.replaceWith(pageHeader({
       cover: fyCover(), kind: 'Playlist', title: 'Untuk Kamu',
       desc: 'Lagu & artis baru yang belum pernah kamu dengar, dipilih dari seleramu. Diperbarui setiap Senin.',
-      meta: [`${tracks.length} lagu • minggu ${monday.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}`],
+      meta: [`${tracks.length} lagu • minggu ${monday.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`],
     }));
     const startAt = (t) => playContext(tracks, Math.max(0, tracks.findIndex((x) => keyOf(x) === keyOf(t))), ctx);
     const group = (title, list) => (list?.length ? section(title, el('div', {},
       trackList(list.map((x) => x.t), { context: ctx, numbered: false, showAlbum: false, onPlay: (i) => startAt(list[i].t) }),
-      el('p', { class: 'muted small fy-why', text: [...new Set(list.map((x) => x.why))].slice(0, 3).join(' • ') }))) : null);
+      el('p', { class: 'muted small fy-why', text: [...new Set(list.map((x) => tr(x.why)))].slice(0, 3).join(' • ') }))) : null);
     page.append(content(
       el('div', { class: 'action-bar' },
         el('button', { class: 'fab big', 'aria-label': 'Putar Untuk Kamu', 'data-ctx-play': ctxKeyOf(ctx), onclick: ctxPlay(ctxKeyOf(ctx), () => playForYou()) }, '▶'),
         el('button', { class: 'icon big', title: 'Acak', 'aria-label': 'Putar acak', onclick: () => playForYou(true) }, '🔀'),
         el('button', {
-          class: 'ghost', onclick: () => createPlaylist({ name: `Untuk Kamu • ${monday.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`, tracks, open: false }),
+          class: 'ghost', onclick: () => createPlaylist({ name: `Untuk Kamu • ${monday.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}`, tracks, open: false }),
         }, '＋', ' Simpan ke Koleksi')),
       group('Artis baru untukmu', mix.groups.discover),
       group('Kolaborasi artis favoritmu', mix.groups.collab),

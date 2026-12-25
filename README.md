@@ -68,6 +68,12 @@ tablet/laptop lain yang membuka MusikKu dengan akun yang sama. Pilih perangkat u
 geser, volume, pilih lagu, antrian) atau memindahkan lagu yang sedang diputar beserta posisinya; pilih "Perangkat ini" untuk
 mengambilnya kembali. Data di `users/{uid}/devices/{id}` (status diperbarui saat lagu/status berubah + tiap 3 menit).
 
+**Bahasa Indonesia/English** (Pengaturan → Bahasa / Language, aplikasi dimuat ulang): teks di kode tetap berbahasa
+Indonesia. Saat English dipilih, `js/i18n.js` menerjemahkan teks yang tampil lewat kamus `js/i18n-en.js` (cocok persis,
+atau pola dengan `{}` untuk bagian yang berubah). Judul lagu, nama artis, dan lirik tidak diterjemahkan. Tanggal dan angka
+mengikuti format bahasa yang dipilih. **Teks baru di kode harus ditambahkan ke `js/i18n-en.js`**, kalau tidak teks itu tetap
+berbahasa Indonesia di mode English.
+
 **Lagu yang disarankan** (di bawah playlist milik sendiri): lagu lain dari artis-artis di playlist (lagu dari YouTube
 dicocokkan ke artis katalog lewat namanya) diselingi lagu populer dari genre yang sama (chart iTunes Indonesia per genre,
 mis. Dangdut, Reggae, Indie Pop). Tombol "Tambah" sekali ketuk, "↻ Muat ulang" untuk saran lain. Mesinnya ada di `js/suggest.js`.
@@ -175,6 +181,8 @@ js/firebase-config.js                 konfigurasi Firebase (null = tanpa akun)
 js/cloud.js        login Google, sinkronisasi koleksi, cache bersama lagu→YouTube, statistik
 js/admin.js        Panel Admin, pengaturan global, pengumuman, maintenance, Pilihan Editor, perbaikan lagu
 js/core.js         utilitas, penyimpanan, state, warna dinamis
+js/i18n.js         bahasa tampilan Indonesia/English (penerjemah tampilan + tr())
+js/i18n-en.js      kamus Indonesia -> English
 js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
 js/library.js      Lagu yang Disukai, playlist (termasuk deteksi lagu dobel), artis diikuti, album tersimpan, statistik
 js/suggest.js      saran lagu dari isi playlist/antrian (Lagu yang disarankan & Acak Pintar)
