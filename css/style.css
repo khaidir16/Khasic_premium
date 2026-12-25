@@ -55,7 +55,7 @@ h1, h2, h3 { margin: 0; }
 /* ---------- Tata letak utama (desktop) ---------- */
 .app {
   display: grid; grid-template-columns: 300px 1fr; gap: 8px; padding: 8px 8px 0;
-  height: calc(100vh - var(--player-h));
+  height: calc(100vh - var(--player-h)); height: calc(100dvh - var(--player-h));
 }
 
 .sidebar { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
@@ -511,9 +511,13 @@ dialog a { color: var(--accent-text); }
 
 /* ---------- HP ---------- */
 @media (max-width: 760px) {
-  :root { --nav-h: calc(58px + env(safe-area-inset-bottom)); --mini-h: 60px; --player-h: calc(var(--nav-h) + var(--mini-h)); }
+  :root {
+    /* Setengah area garis home iPhone sudah cukup: tombol lebih dekat ke bawah layar (mode Layar Utama). Di Safari nilainya 0. */
+    --nav-pad: calc(env(safe-area-inset-bottom) * .5);
+    --nav-h: calc(56px + var(--nav-pad)); --mini-h: 60px; --player-h: calc(var(--nav-h) + var(--mini-h));
+  }
   body { font-size: 14px; }
-  .app { grid-template-columns: 1fr; padding: 0; gap: 0; height: calc(100vh - var(--nav-h)); }
+  .app { grid-template-columns: 1fr; padding: 0; gap: 0; height: calc(100vh - var(--nav-h)); height: calc(100dvh - var(--nav-h)); }
   .sidebar { display: none; }
   .main { border-radius: 0; }
   .page { padding-bottom: 80px; }
@@ -581,10 +585,15 @@ dialog a { color: var(--accent-text); }
   #mini-progress { height: 100%; background: #fff; width: 0; border-radius: 2px; }
 
   .bottom-nav {
-    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: var(--nav-h);
-    padding-bottom: env(safe-area-inset-bottom); background: linear-gradient(transparent, var(--nav-mid) 30%, var(--nav-bg));
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: var(--nav-h); touch-action: manipulation;
+    background: linear-gradient(transparent, var(--nav-mid) 30%, var(--nav-bg));
   }
-  .bottom-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--muted); }
+  /* Tombol mengisi seluruh tinggi bilah (termasuk area bawah) agar mudah ditekan */
+  .bottom-nav a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--muted);
+    padding-bottom: var(--nav-pad); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .bottom-nav a:active { opacity: .6; }
   .bottom-nav a span { font-size: 20px; filter: grayscale(1); }
   .bottom-nav a.active { color: var(--text); }
   .bottom-nav a.active span { filter: none; }
@@ -1369,7 +1378,7 @@ html[data-theme=light] ::selection { background: color-mix(in srgb, var(--accent
   font: inherit; font-size: 13px; cursor: pointer;
 }
 .remote-bar .ic { width: 16px; height: 16px; }
-body.remote-on .app { height: calc(100vh - var(--player-h) - 28px); }
+body.remote-on .app { height: calc(100vh - var(--player-h) - 28px); height: calc(100dvh - var(--player-h) - 28px); }
 @media (max-width: 760px) {
   .remote-bar { left: 8px; right: 8px; bottom: calc(var(--player-h) + 8px); border-radius: 8px; }
   body.remote-on .page { padding-bottom: 130px; }
