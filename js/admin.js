@@ -38,6 +38,7 @@ const RC_DEFAULT = {
   appName: 'MusikKu',
   accent: '#1ed760',
   youtubeKey: '',
+  searchServer: '', // alamat server pencarian cadangan (diisi otomatis oleh server/start.sh)
   jamendoId: '',
   maintenance: { on: false, message: '' },
   announcement: { on: false, type: 'info', text: '', link: '', linkText: '', image: '', start: 0, end: 0 },

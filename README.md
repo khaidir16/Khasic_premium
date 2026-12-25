@@ -68,6 +68,18 @@ tablet/laptop lain yang membuka MusikKu dengan akun yang sama. Pilih perangkat u
 geser, volume, pilih lagu, antrian) atau memindahkan lagu yang sedang diputar beserta posisinya; pilih "Perangkat ini" untuk
 mengambilnya kembali. Data di `users/{uid}/devices/{id}` (status diperbarui saat lagu/status berubah + tiap 3 menit).
 
+**Server pencarian cadangan** (`server/`): pencarian YouTube memakai kuota API lebih dulu. Saat kuota habis atau API
+gagal, aplikasi mencari lewat server ini (membaca halaman hasil pencarian YouTube, jadi tidak memakai kuota; catatan: cara
+ini tidak sesuai ketentuan YouTube). Setelah kuota habis, server dipakai langsung selama 1 jam, lalu API dicoba lagi. Bila
+server juga mati, aplikasi menampilkan pesan kuota habis dan tidak mencoba server lagi selama 5 menit.
+`server/start.sh` menyalakan server + terowongan publik Cloudflare (gratis, alamat `*.trycloudflare.com` berubah setiap
+dinyalakan) dan menyimpan alamatnya ke `config/app.searchServer` memakai login Firebase CLI. Server hanya melayani situs
+MusikKu (cek Origin), membatasi 30 permintaan/menit per IP, dan menyimpan hasil 24 jam di memori.
+
+```
+NODE=~/.local/node/bin/node CLOUDFLARED=~/.local/bin/cloudflared server/start.sh >> ~/.musikku-search.log 2>&1
+```
+
 **Bahasa Indonesia/English** (Pengaturan → Bahasa / Language, aplikasi dimuat ulang): teks di kode tetap berbahasa
 Indonesia. Saat English dipilih, `js/i18n.js` menerjemahkan teks yang tampil lewat kamus `js/i18n-en.js` (cocok persis,
 atau pola dengan `{}` untuk bagian yang berubah). Judul lagu, nama artis, dan lirik tidak diterjemahkan. Tanggal dan angka
@@ -183,6 +195,7 @@ js/admin.js        Panel Admin, pengaturan global, pengumuman, maintenance, Pili
 js/core.js         utilitas, penyimpanan, state, warna dinamis
 js/i18n.js         bahasa tampilan Indonesia/English (penerjemah tampilan + tr())
 js/i18n-en.js      kamus Indonesia -> English
+server/            server pencarian cadangan + skrip terowongan (tidak ikut di-deploy ke hosting)
 js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
 js/library.js      Lagu yang Disukai, playlist (termasuk deteksi lagu dobel), artis diikuti, album tersimpan, statistik
 js/suggest.js      saran lagu dari isi playlist/antrian (Lagu yang disarankan & Acak Pintar)

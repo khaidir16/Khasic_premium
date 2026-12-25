@@ -11,7 +11,8 @@
       "**/*.md",
       "**/node_modules/**",
       "js/config.example.js",
-      "android/**"
+      "android/**",
+      "server/**"
     ],
     "headers": [
       {

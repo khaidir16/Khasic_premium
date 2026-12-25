@@ -326,9 +326,29 @@ function searchJamendo(q) {
 
 /* ---------- YouTube ---------- */
 
-async function ytSearch(q, maxResults) {
-  const key = state.keys.youtube;
-  if (!key) throw new NeedKeyError('YouTube');
+// Kuota API habis: langsung pakai server cadangan selama 1 jam (tanpa mencoba API dulu), lalu coba API lagi
+let ytQuotaOutUntil = store.get('ytQuotaOut', 0);
+let searchServerDownUntil = 0;
+
+// Server pencarian cadangan (folder server/, alamatnya di config/app.searchServer). null = tidak tersedia.
+async function serverYtSearch(q, maxResults) {
+  const base = (rc.searchServer || '').replace(/\/+$/, '');
+  if (!/^https:\/\/[\w.-]+$/.test(base) || Date.now() < searchServerDownUntil) return null;
+  try {
+    const res = await fetchT(`${base}/yt?${new URLSearchParams({ q, n: String(maxResults) })}`, 6000);
+    if (!res.ok) {
+      searchServerDownUntil = Date.now() + (res.status === 429 ? 60e3 : 5 * 60e3);
+      return null;
+    }
+    const d = await res.json();
+    return Array.isArray(d.items) ? d.items.filter((it) => /^[\w-]{11}$/.test(it.id?.videoId || '')) : null;
+  } catch {
+    searchServerDownUntil = Date.now() + 5 * 60e3;
+    return null;
+  }
+}
+
+async function ytApiSearch(q, maxResults, key) {
   // search.list = 100 unit kuota per panggilan
   const p = new URLSearchParams({
     part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: String(maxResults), q, key,
@@ -337,12 +357,33 @@ async function ytSearch(q, maxResults) {
   const data = await res.json();
   if (!res.ok) {
     const reason = data.error?.errors?.[0]?.reason;
-    throw new Error(reason === 'quotaExceeded'
-      ? 'Kuota YouTube hari ini habis.'
-      : data.error?.message || `YouTube error ${res.status}`);
+    const quota = ['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'].includes(reason) || res.status === 429;
+    if (quota) {
+      ytQuotaOutUntil = Date.now() + 3600e3;
+      store.set('ytQuotaOut', ytQuotaOutUntil);
+    }
+    throw new Error(quota ? 'Kuota YouTube hari ini habis.' : data.error?.message || `YouTube error ${res.status}`);
   }
   recordYtSearch();
   return (data.items || []).filter((it) => it.id?.videoId);
+}
+
+// Kuota API dipakai lebih dulu; server cadangan hanya saat kuota habis atau API gagal
+async function ytSearch(q, maxResults) {
+  const key = state.keys.youtube;
+  if (key && Date.now() >= ytQuotaOutUntil) {
+    try {
+      return await ytApiSearch(q, maxResults, key);
+    } catch (err) {
+      const backup = await serverYtSearch(q, maxResults);
+      if (backup) return backup;
+      throw err;
+    }
+  }
+  const backup = await serverYtSearch(q, maxResults);
+  if (backup) return backup;
+  if (!key) throw new NeedKeyError('YouTube');
+  throw new Error('Kuota YouTube hari ini habis.');
 }
 
 function searchYouTube(q) {
@@ -352,7 +393,7 @@ function searchYouTube(q) {
     title: decodeHtml(it.snippet.title),
     artist: decodeHtml(it.snippet.channelTitle),
     artwork: (it.snippet.thumbnails?.high || it.snippet.thumbnails?.medium || {}).url || '',
-    duration: 0,
+    duration: it._dur || 0,
     link: `https://www.youtube.com/watch?v=${it.id.videoId}`,
   })), 60 * 60e3);
 }
@@ -398,7 +439,10 @@ async function findOnYouTube(t) {
     return shared;
   }
   const [items, songDur] = await Promise.all([ytSearch(`${t.artist} ${t.title} audio`, 5), catalogDuration(t)]);
-  const durs = items.length ? await ytDurations(items.map((it) => it.id.videoId)) : {};
+  // Hasil server cadangan sudah membawa durasi; hasil API perlu videos.list (1 unit)
+  const durs = !items.length ? {} : items.every((it) => it._dur)
+    ? Object.fromEntries(items.map((it) => [it.id.videoId, it._dur]))
+    : await ytDurations(items.map((it) => it.id.videoId));
   const want = `${t.title} ${t.album || ''}`.toLowerCase();
   const artist = mainArtist(t.artist).toLowerCase();
   const scored = items.map((it, rank) => {
