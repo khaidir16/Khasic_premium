@@ -58,6 +58,9 @@ const state = {
   plays: store.get('plays', []),
 
   shuffle: store.get('shuffle', false),
+  smartShuffle: store.get('smartShuffle', false), // Acak Pintar: acak + sisipkan lagu serupa
+  smartKeys: new Set(store.get('smartKeys', [])), // lagu sisipan Acak Pintar di antrian
+  fadeSec: [0, 3, 6, 10].includes(store.get('fadeSec', 0)) ? store.get('fadeSec', 0) : 0, // transisi halus antarlagu
   repeat: store.get('repeat', 'off'), // off | all | one
   volume: store.get('volume', 80),
   muted: false,

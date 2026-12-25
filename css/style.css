@@ -1401,3 +1401,36 @@ body.remote-on .app { height: calc(100vh - var(--player-h) - 28px); height: calc
   .remote-bar { left: 8px; right: 8px; bottom: calc(var(--player-h) + 8px); border-radius: 8px; }
   body.remote-on .page { padding-bottom: 130px; }
 }
+
+/* =====================================================================
+   Lagu yang disarankan, Acak Pintar, lagu dobel, bagikan lirik
+   ===================================================================== */
+.rec-sub { margin: -6px 0 8px; }
+.icon.smart { position: relative; }
+.icon.smart::before {
+  content: '✦'; position: absolute; top: -4px; right: -6px; font-size: 11px; line-height: 1; color: var(--accent-text);
+}
+.track.smart .artist::before { content: '✨ Saran • '; color: var(--accent-text); font-weight: 600; }
+.ask-dialog { width: min(420px, 92vw); }
+.ask-dialog h2 { font-size: 20px; }
+.ask-dialog p { margin: 8px 0 0; line-height: 1.45; }
+.ask-dialog .dialog-actions { flex-wrap: wrap; }
+
+.np-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.np-lyrics-head h3 { margin: 0; }
+.lyrics-head { flex-wrap: wrap; }
+.lyrics-head .lyr-share-btn { margin-left: auto; }
+.lyrics-head .lyr-share-btn + .karaoke-btn { margin-left: 0; }
+.lyr-pickbar {
+  position: sticky; top: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin: 8px 0;
+  border-radius: 12px; background: rgba(18, 18, 18, .88); color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.lyrics-page .lyr-pickbar { margin: 8px 32px 0; max-width: 836px; }
+.lyr-pick-info { flex: 1; font-size: 13px; font-weight: 600; }
+.picking .lyr-line { cursor: pointer; color: rgba(255, 255, 255, .5); transform: none; border-radius: 8px; padding: 2px 6px; margin-left: -6px; }
+.picking .lyr-line.picked { color: #fff; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (max-width: 760px) {
+  .lyrics-page .lyr-pickbar { margin: 8px 16px 0; }
+  .lyrics-head .lyr-share-btn, .lyrics-head .karaoke-btn { padding: 6px 12px; font-size: 13px; }
+}

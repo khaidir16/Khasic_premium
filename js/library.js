@@ -51,16 +51,69 @@ function readonlyGuard(p) {
   return true;
 }
 
-function addToPlaylist(pid, tracks) {
+// Teks pembanding: huruf kecil, tanpa aksen & tanda baca
+const normText = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Identitas "lagu yang sama" lintas sumber (katalog/YouTube): judul tanpa keterangan versi + artis utama
+const songSig = (t) => `${normText((t.title || '').replace(/\(.*?\)|\[.*?\]|\s+[-–—]\s+.*$|\s+(feat|ft)\.?\s.*$/gi, ''))}|${normText(mainArtist(t.artist))}`;
+
+async function addToPlaylist(pid, tracks) {
   const p = getPlaylist(pid);
   if (!p || readonlyGuard(p)) return;
-  const have = new Set(p.tracks.map(keyOf));
-  const fresh = [].concat(tracks).filter((t) => !have.has(keyOf(t)));
-  if (!fresh.length) return toast(`Sudah ada di "${p.name}"`);
-  p.tracks.push(...fresh.map((t) => ({ ...t, addedAt: Date.now() })));
+  const list = [].concat(tracks);
+  const keys = new Set(p.tracks.map(keyOf));
+  const sigs = new Set(p.tracks.map(songSig));
+  const dup = list.filter((t) => keys.has(keyOf(t)) || sigs.has(songSig(t)));
+  let add = list;
+  if (dup.length) {
+    const fresh = list.filter((t) => !dup.includes(t));
+    const one = list.length === 1;
+    const choice = await askChoice({
+      title: one ? 'Sudah ada di playlist' : 'Beberapa lagu sudah ada',
+      text: one ? `"${list[0].title}" sudah ada di "${p.name}".` : `${dup.length} dari ${list.length} lagu sudah ada di "${p.name}".`,
+      choices: one || !fresh.length
+        ? [{ value: 'all', label: 'Tambahkan saja' }, { value: 'skip', label: 'Jangan tambahkan', primary: true }]
+        : [{ value: 'all', label: 'Tambahkan semua' }, { value: 'new', label: `Tambahkan yang baru saja (${fresh.length})`, primary: true }],
+    });
+    if (choice === 'new') add = fresh;
+    else if (choice !== 'all') return;
+  }
+  const q = getPlaylist(pid);
+  if (!q) return;
+  q.tracks.push(...add.map((t) => ({ ...t, addedAt: Date.now() })));
+  q.updated = Date.now();
+  savePlaylists();
+  toast(add.length === 1 ? `Ditambahkan ke "${q.name}"` : `${add.length} lagu ditambahkan ke "${q.name}"`);
+}
+
+// Lagu yang sama (kunci sama, atau judul + artis utama sama) setelah kemunculan pertamanya
+const duplicateIndexes = (p) => {
+  const seen = new Set();
+  const out = [];
+  p.tracks.forEach((t, i) => {
+    const ids = [keyOf(t), songSig(t)];
+    if (ids.some((x) => seen.has(x))) out.push(i);
+    ids.forEach((x) => seen.add(x));
+  });
+  return out;
+};
+
+async function removeDuplicates(pid) {
+  const p = getPlaylist(pid);
+  if (!p || readonlyGuard(p)) return;
+  const idx = duplicateIndexes(p);
+  if (!idx.length) return toast('Tidak ada lagu dobel di playlist ini');
+  const ok = await askChoice({
+    title: 'Hapus lagu dobel?',
+    text: `${idx.length} lagu muncul lebih dari sekali di "${p.name}". Lagu yang pertama kali ditambahkan tetap disimpan.`,
+    choices: [{ value: 'no', label: 'Batal' }, { value: 'yes', label: `Hapus ${idx.length} lagu`, primary: true }],
+  });
+  if (ok !== 'yes') return;
+  const drop = new Set(idx);
+  p.tracks = p.tracks.filter((_, i) => !drop.has(i));
   p.updated = Date.now();
   savePlaylists();
-  toast(fresh.length === 1 ? `Ditambahkan ke "${p.name}"` : `${fresh.length} lagu ditambahkan ke "${p.name}"`);
+  toast(`${idx.length} lagu dobel dihapus`);
 }
 
 function removeFromPlaylist(pid, index) {

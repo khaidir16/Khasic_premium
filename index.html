@@ -164,7 +164,7 @@
         </div>
       </div>
       <section id="np-lyrics" class="np-lyrics">
-        <h3>Lirik</h3>
+        <div class="np-lyrics-head"><h3>Lirik</h3><button type="button" class="link-btn" data-act="lyric-share">↗ Bagikan lirik</button></div>
         <div id="np-lyrics-body" class="np-lyrics-body"></div>
       </section>
     </div>
@@ -230,6 +230,17 @@
         </div>
         <small>Lagu penuh diputar lewat player resmi YouTube. Aturan YouTube mewajibkan player tetap terlihat
           (minimal 200×200 piksel), jadi tidak bisa disembunyikan. Pilih <b>Kecil</b> agar videonya tidak mengganggu. Di layar Sedang Diputar video selalu tampil penuh.</small>
+      </div>
+      <div class="opt-fade">
+        <b>Transisi antarlagu</b>
+        <div class="seg" role="radiogroup" aria-label="Transisi antarlagu">
+          <label><input type="radio" name="opt-fade" value="0"> Mati</label>
+          <label><input type="radio" name="opt-fade" value="3"> 3 dtk</label>
+          <label><input type="radio" name="opt-fade" value="6"> 6 dtk</label>
+          <label><input type="radio" name="opt-fade" value="10"> 10 dtk</label>
+        </div>
+        <small>Volume memudar di akhir lagu dan naik pelan di awal lagu berikutnya saat berganti otomatis.
+          <span id="fade-ios-note" hidden>Di iPhone/iPad, iOS tidak mengizinkan aplikasi web mengatur volume, jadi transisi ini tidak terdengar.</span></small>
       </div>
       <label class="check">
         <input id="opt-autoplay" type="checkbox">
@@ -381,6 +392,7 @@
   <script src="js/core.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/library.js"></script>
+  <script src="js/suggest.js"></script>
   <script src="js/cloud.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/player.js"></script>

@@ -263,6 +263,7 @@ const ACTIONS = {
   account: () => closeNowPlaying('/me'),
   signin: () => signIn(),
   'qr-login': () => openQrLogin(),
+  'lyric-share': () => startLyricPick($('#np-lyrics-body')),
   'switch-account': () => signOut().then(() => signIn()),
   install: () => installApp(),
   'close-dialog': (e, b) => b.closest('dialog')?.close(),
@@ -398,6 +399,8 @@ function openSettings() {
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
+  for (const r of $$('input[name=opt-fade]')) r.checked = Number(r.value) === state.fadeSec;
+  $('#fade-ios-note').hidden = !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   for (const r of $$('input[name=opt-theme]')) r.checked = r.value === state.theme;
   themePreview.theme = null;
   themePreview.accent = null;
@@ -455,6 +458,7 @@ function init() {
     }
     state.autoplay = $('#opt-autoplay').checked;
     setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
+    setFade(Number($('input[name=opt-fade]:checked')?.value ?? state.fadeSec));
     if ($('#opt-activity').checked !== state.shareActivity) setShareActivity($('#opt-activity').checked);
     store.set('autoplay', state.autoplay);
     for (const k of [...cache.keys()]) if (k.startsWith('jamendo|') || k.startsWith('yt|')) cache.delete(k);

@@ -17,7 +17,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         ytReady = true;
-        ytPlayer.setVolume(state.volume);
+        ytPlayer.setVolume(fadeOut);
         if (state.muted) ytPlayer.mute();
         if (pendingYT) {
           const { id, autoplay } = pendingYT;
@@ -201,6 +201,7 @@ function saveQueueState() {
   store.set('userQueue', state.userQueue);
   store.set('current', state.current);
   store.set('fromUserQueue', state.fromUserQueue);
+  store.set('smartKeys', [...state.smartKeys]);
 }
 
 function addHistory(t) {
@@ -215,8 +216,10 @@ function playContext(tracks, i = 0, context = null) {
   if (!tracks?.length) return;
   state.queue = tracks.slice();
   state.context = context;
+  state.smartKeys = new Set();
   pushRecentContext(context);
   playIndex(i);
+  if (state.shuffle && state.smartShuffle) applySmartShuffle();
 }
 
 function playIndex(i, autoplay = true) {
@@ -375,6 +378,8 @@ function onEnded() {
     if (isYouTube()) ytPlayer.playVideo();
     else audio.play().catch(() => {});
   } else {
+    // Transisi halus: lagu berikutnya (token berikutnya) mulai pelan lalu naik
+    if (state.fadeSec && !state.current?.live) fadeInFor = playToken + 1;
     next(true);
   }
 }
@@ -524,6 +529,7 @@ function setVolume(v) {
   state.volume = v;
   audio.volume = v / 100;
   if (ytReady) ytPlayer.setVolume(v);
+  fadeOut = v;
   store.set('volume', v);
   $('#volume')?.style.setProperty('--p', `${v}%`);
   if (state.muted && v > 0) toggleMute();
@@ -540,6 +546,41 @@ function toggleMute() {
 function updateVolumeUI() {
   const b = $('[data-act=mute]');
   if (b) b.textContent = state.muted || state.volume === 0 ? '🔇' : state.volume < 50 ? '🔉' : '🔊';
+}
+
+/* ---------- Transisi halus antarlagu ----------
+   Hanya ada satu player YouTube, jadi dua lagu tidak bisa berbunyi bersamaan. Sebagai gantinya volume
+   memudar di detik terakhir lagu, lalu lagu berikutnya (yang berganti otomatis) mulai pelan dan naik.
+   Volume pengguna (state.volume) tidak diubah; yang diatur hanya volume keluaran. */
+let fadeOut = state.volume; // volume keluaran terakhir yang diterapkan
+let fadeInFor = -1; // playToken lagu yang harus mulai pelan
+let fadeInStart = 0;
+
+function setFade(sec) {
+  state.fadeSec = [0, 3, 6, 10].includes(sec) ? sec : 0;
+  store.set('fadeSec', state.fadeSec);
+  if (!state.fadeSec) { fadeInFor = -1; fadeInStart = 0; }
+}
+
+function updateFade() {
+  let k = 1;
+  const f = state.fadeSec;
+  if (f && !remoteActive() && state.current && !state.current.live) {
+    const dur = getDuration();
+    const left = dur - getTime();
+    if (state.isPlaying && dur > f * 3 && state.repeat !== 'one' && !seeking.size && left <= f) k = Math.max(0, left / f);
+    if (fadeInFor === playToken) k = Math.min(k, 0.03); // tunggu lagu berikutnya benar-benar mulai
+    if (fadeInStart) {
+      const p = (Date.now() - fadeInStart) / (f * 1000);
+      if (p >= 1) fadeInStart = 0;
+      else k = Math.min(k, Math.max(0.03, p));
+    }
+  }
+  const v = Math.round(state.volume * k);
+  if (v === fadeOut) return;
+  fadeOut = v;
+  audio.volume = v / 100;
+  if (ytReady) ytPlayer.setVolume(v);
 }
 
 /* ---------- Timer tidur ---------- */
@@ -589,6 +630,7 @@ function checkSleep() {
 
 function setPlaying(playing) {
   state.isPlaying = playing;
+  if (playing && fadeInFor === playToken) { fadeInFor = -1; fadeInStart = Date.now(); }
   document.body.classList.toggle('is-playing', playing);
   emit('playstate', playing);
   for (const b of $$('[data-act=play]')) {
@@ -604,7 +646,11 @@ function setPlaying(playing) {
 }
 
 function updateModeButtons() {
-  for (const b of $$('[data-act=shuffle]')) b.classList.toggle('on', state.shuffle);
+  for (const b of $$('[data-act=shuffle]')) {
+    b.classList.toggle('on', state.shuffle);
+    b.classList.toggle('smart', state.shuffle && state.smartShuffle);
+    b.title = !state.shuffle ? 'Acak: mati' : state.smartShuffle ? 'Acak Pintar' : 'Acak';
+  }
   for (const rep of $$('[data-act=repeat]')) {
     rep.classList.toggle('on', state.repeat !== 'off');
     rep.textContent = state.repeat === 'one' ? '🔂' : '🔁';
@@ -612,11 +658,69 @@ function updateModeButtons() {
   }
 }
 
+// Tombol acak berganti: Acak -> Acak Pintar -> mati (seperti Spotify)
 function toggleShuffle() {
-  state.shuffle = !state.shuffle;
+  if (!state.shuffle) [state.shuffle, state.smartShuffle] = [true, false];
+  else if (!state.smartShuffle) state.smartShuffle = true;
+  else [state.shuffle, state.smartShuffle] = [false, false];
   store.set('shuffle', state.shuffle);
+  store.set('smartShuffle', state.smartShuffle);
   updateModeButtons();
-  toast(state.shuffle ? 'Putar acak aktif' : 'Putar acak mati');
+  toast(!state.shuffle ? 'Putar acak mati' : state.smartShuffle ? '✨ Acak Pintar aktif: lagu serupa ikut disisipkan' : 'Putar acak aktif');
+  if (state.smartShuffle) applySmartShuffle();
+  else clearSmartShuffle();
+}
+
+/* ---------- Acak Pintar ---------- */
+
+let smartToken = 0;
+
+async function applySmartShuffle() {
+  if (!state.shuffle || !state.smartShuffle || jamActive() || remoteActive()) return;
+  const base = state.queue.filter((t) => !state.smartKeys.has(keyOf(t)));
+  // Radio sudah berisi lagu serupa; antrian yang terlalu pendek tidak punya cukup petunjuk selera
+  if (base.length < 3 || state.context?.type === 'radio') return;
+  const token = ++smartToken;
+  let recs;
+  try {
+    recs = await suggestFor(base, { n: Math.min(15, Math.max(5, Math.ceil(base.length / 3))), seed: `${Date.now()}` });
+  } catch {
+    return;
+  }
+  if (token !== smartToken || !state.shuffle || !state.smartShuffle || !recs.length) return;
+  const cur = state.queue[state.index];
+  const keep = state.queue.filter((t) => t === cur || !state.smartKeys.has(keyOf(t)));
+  const curSmart = cur && state.smartKeys.has(keyOf(cur));
+  // Sisipkan tersebar: kira-kira satu lagu saran setiap tiga lagu
+  const out = [];
+  const step = keep.length / recs.length;
+  let r = 0;
+  keep.forEach((t, i) => {
+    out.push(t);
+    while (r < recs.length && i + 1 >= Math.round((r + 1) * step)) out.push(recs[r++]);
+  });
+  out.push(...recs.slice(r));
+  state.queue = out;
+  state.index = Math.max(0, out.indexOf(cur));
+  state.smartKeys = new Set(recs.map(keyOf));
+  if (curSmart) state.smartKeys.add(keyOf(cur));
+  saveQueueState();
+  emit('queue');
+  updateSmartLabel();
+}
+
+const updateSmartLabel = () => { const n = $('#np-source'); if (n) n.textContent = playbackLabel(); };
+
+function clearSmartShuffle() {
+  smartToken++;
+  if (!state.smartKeys.size) return;
+  const cur = state.queue[state.index];
+  state.queue = state.queue.filter((t) => t === cur || !state.smartKeys.has(keyOf(t)));
+  state.index = Math.max(0, state.queue.indexOf(cur));
+  state.smartKeys = new Set();
+  saveQueueState();
+  emit('queue');
+  updateSmartLabel();
 }
 
 function cycleRepeat() {
@@ -641,6 +745,7 @@ let tickCount = 0;
 function tick() {
   trackListening();
   checkSleep();
+  updateFade();
   if (++tickCount % 60 === 0) { flushPlays(); updateSleepUI(); }
   const dur = getDuration();
   const cur = getTime();

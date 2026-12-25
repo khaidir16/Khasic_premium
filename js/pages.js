@@ -549,6 +549,7 @@ function pagePlaylist(page, id) {
       canEditDetail ? { icon: '✎', label: 'Edit detail', action: () => editPlaylistDialog(p) } : null,
       ...(cloud.enabled ? sharedMenuItems(p) : []),
       p.tracks.length ? { icon: '☰', label: 'Tambahkan ke antrian', action: () => { p.tracks.forEach((t) => state.userQueue.push(t)); saveQueueState(); emit('queue'); toast(`${p.tracks.length} lagu ditambahkan ke antrian`); } } : null,
+      !ro && duplicateIndexes(p).length ? { icon: '⧉', label: `Hapus lagu dobel (${duplicateIndexes(p).length})`, action: () => removeDuplicates(id) } : null,
       !p.sharedId || p.role === 'owner' ? { sep: true } : null,
       !p.sharedId || p.role === 'owner' ? { icon: '🗑', label: 'Hapus playlist', action: () => deletePlaylist(id) } : null,
     ], e.currentTarget),
@@ -566,9 +567,24 @@ function pagePlaylist(page, id) {
       ? trackList(p.tracks, { context: ctxP, reorder: ro ? null : (from, to) => movePlaylistTrack(id, from, to), menu: ro ? {} : { playlistId: id } })
       : el('p', { class: 'muted', text: ro ? 'Playlist ini masih kosong.' : 'Playlist ini masih kosong. Cari lagu di bawah untuk menambahkannya.' }),
     ro ? null : playlistFinder(p),
-    ro ? null : asyncSection('Rekomendasi', () => playlistRecommendations(p), (t) => addableList(t, id),
-      { hideOnEmpty: true, hideOnError: true }),
+    ro ? null : playlistSuggestions(p),
   ));
+}
+
+const recRound = new Map(); // playlistId -> berapa kali "Muat ulang" ditekan
+
+function playlistSuggestions(p) {
+  const holder = el('div');
+  const build = () => holder.replaceChildren(asyncSection('Lagu yang disarankan',
+    () => suggestFor(p.tracks, {
+      n: 10, seed: `${p.id}|${todayKey()}|${recRound.get(p.id) || 0}`, name: /^Playlist Saya #\d+$/.test(p.name) ? '' : p.name,
+    }),
+    (list) => el('div', {},
+      el('p', { class: 'muted small rec-sub', text: p.tracks.length ? 'Berdasarkan lagu di playlist ini' : 'Berdasarkan nama playlist ini' }),
+      addableList(list, p.id)),
+    { hideOnError: true, more: { label: '↻ Muat ulang', onclick: () => { recRound.set(p.id, (recRound.get(p.id) || 0) + 1); build(); } } }));
+  build();
+  return holder;
 }
 
 function playlistFinder(p) {
@@ -609,16 +625,6 @@ function addableList(tracks, pid) {
   have.has(keyOf(t))
     ? el('span', { class: 'added', text: '✓ Ditambahkan' })
     : el('button', { class: 'ghost small', onclick: (e) => { e.stopPropagation(); addToPlaylist(pid, t); } }, 'Tambah'))));
-}
-
-async function playlistRecommendations(p) {
-  const have = new Set(p.tracks.map(keyOf));
-  const ids = [...new Set(p.tracks.map((t) => t.artistId).filter(Boolean))].slice(0, 3);
-  let pool = ids.length
-    ? (await Promise.all(ids.map((id) => artistSongs(id).catch(() => [])))).flat()
-    : await chart('id');
-  pool = pool.filter((t) => !have.has(keyOf(t)));
-  return shuffled(pool, p.id + todayKey()).slice(0, 10);
 }
 
 /* ---------- Lagu yang Disukai ---------- */
@@ -770,11 +776,15 @@ function pageQueue(page) {
   const upcoming = state.queue.slice(start, start + 100);
   const name = state.context?.name || 'antrian';
   if (upcoming.length) {
-    page.append(section(`Berikutnya dari: ${name}`,
-      trackList(upcoming, {
-        numbered: false, onPlay: (i) => playIndex(start + i),
-        reorder: (from, to) => moveQueueItem('context', start + from, start + to), menu: { queue: 'context', offset: start },
-      })));
+    const list = trackList(upcoming, {
+      numbered: false, onPlay: (i) => playIndex(start + i),
+      reorder: (from, to) => moveQueueItem('context', start + from, start + to), menu: { queue: 'context', offset: start },
+    });
+    for (const li of $$('.track', list)) li.classList.toggle('smart', state.smartKeys.has(li.dataset.key));
+    page.append(section(`Berikutnya dari: ${name}`, list));
+    if (state.smartKeys.size && state.shuffle && state.smartShuffle) {
+      page.append(el('p', { class: 'muted small', text: '✨ Acak Pintar aktif: lagu bertanda ✨ adalah saran yang mirip dengan isi antrian ini.' }));
+    }
   } else if (state.autoplay) {
     page.append(el('p', { class: 'muted', text: 'Putar otomatis aktif: lagu serupa akan diputar setelah antrian habis.' }));
   }
@@ -790,6 +800,7 @@ function pageLyrics(page) {
   page.append(el('div', { class: 'lyrics-head' },
     t ? img(t.artwork) : null,
     el('div', { class: 'meta' }, el('div', { class: 'title', text: t ? t.title : 'Lirik' }), t ? el('div', { class: 'artist' }, artistLink(t)) : null),
+    t && t.source !== 'radio' ? el('button', { class: 'ghost lyr-share-btn', onclick: () => startLyricPick(box) }, '↗', ' Bagikan lirik') : null,
     t && t.source !== 'radio' ? el('button', { class: 'ghost karaoke-btn', 'data-act': 'karaoke' }, '🎙', ' Mode Karaoke') : null), box);
   mountLyrics(box);
 }

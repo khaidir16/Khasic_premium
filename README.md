@@ -68,6 +68,25 @@ tablet/laptop lain yang membuka MusikKu dengan akun yang sama. Pilih perangkat u
 geser, volume, pilih lagu, antrian) atau memindahkan lagu yang sedang diputar beserta posisinya; pilih "Perangkat ini" untuk
 mengambilnya kembali. Data di `users/{uid}/devices/{id}` (status diperbarui saat lagu/status berubah + tiap 3 menit).
 
+**Lagu yang disarankan** (di bawah playlist milik sendiri): lagu lain dari artis-artis di playlist (lagu dari YouTube
+dicocokkan ke artis katalog lewat namanya) diselingi lagu populer dari genre yang sama (chart iTunes Indonesia per genre,
+mis. Dangdut, Reggae, Indie Pop). Tombol "Tambah" sekali ketuk, "↻ Muat ulang" untuk saran lain. Mesinnya ada di `js/suggest.js`.
+
+**Acak Pintar**: tombol acak berganti Acak → Acak Pintar (✦) → mati. Acak Pintar menyisipkan kira-kira satu lagu serupa
+setiap tiga lagu; lagu sisipan ditandai "✨ Saran" di Antrian dan "✨ Acak Pintar" di layar Sedang Diputar, dan dibuang lagi
+saat mode dimatikan.
+
+**Transisi antarlagu** (Pengaturan: Mati/3/6/10 detik): volume memudar di akhir lagu dan lagu berikutnya mulai pelan saat
+berganti otomatis. Hanya ada satu player YouTube, jadi dua lagu tidak berbunyi bersamaan. Di iPhone/iPad tidak terdengar
+karena iOS tidak mengizinkan aplikasi web mengatur volume.
+
+**Lagu dobel**: menambah lagu yang sudah ada (kunci sama, atau judul + artis utama sama walau versinya beda) memunculkan
+pilihan "Tambahkan saja" / "Jangan tambahkan" (untuk banyak lagu: "Tambahkan yang baru saja"). Menu ⋯ playlist punya
+"Hapus lagu dobel" yang menyimpan kemunculan pertama.
+
+**Bagikan lirik**: tombol "↗ Bagikan lirik" di halaman Lirik dan panel lirik Sedang Diputar. Ketuk hingga 4 baris, lalu
+Bagikan; kartu Story terbuka dengan baris itu sudah terpilih.
+
 **Masuk dengan kode QR**: di halaman Akun versi komputer, tombol "Masuk dengan kode QR dari HP" menampilkan kode QR
 (berlaku 3 menit). Pindai dengan kamera HP, setujui, lalu pilih akun Google di HP; komputer masuk tanpa mengetik kata sandi
 dan HP tidak ikut masuk. Kunci AES-256 hanya ada di QR (bagian `#` alamat), sehingga `qrlogin/{id}` di Firestore hanya
@@ -157,7 +176,8 @@ js/cloud.js        login Google, sinkronisasi koleksi, cache bersama lagu→YouT
 js/admin.js        Panel Admin, pengaturan global, pengumuman, maintenance, Pilihan Editor, perbaikan lagu
 js/core.js         utilitas, penyimpanan, state, warna dinamis
 js/sources.js      katalog/chart/genre/album/artis (iTunes), Audius, Jamendo, YouTube, lirik (LRCLIB)
-js/library.js      Lagu yang Disukai, playlist, artis diikuti, album tersimpan, statistik
+js/library.js      Lagu yang Disukai, playlist (termasuk deteksi lagu dobel), artis diikuti, album tersimpan, statistik
+js/suggest.js      saran lagu dari isi playlist/antrian (Lagu yang disarankan & Acak Pintar)
 js/ui.js           komponen: daftar lagu, kartu, header, menu ⋯, geser-urutkan, bagikan
 js/player.js       mesin pemutar (audio + YouTube), antrian, radio, timer tidur
 js/nowplaying.js   layar Sedang Diputar & lirik tersinkron

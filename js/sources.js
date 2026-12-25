@@ -49,6 +49,7 @@ function fromItunes(r) {
     preview: r.previewUrl || '',
     link: r.trackViewUrl || '',
     year: (r.releaseDate || '').slice(0, 4),
+    genre: r.primaryGenreName || '',
     trackNumber: r.trackNumber || 0,
     discNumber: r.discNumber || 1,
     explicit: r.trackExplicitness === 'explicit',

@@ -161,7 +161,7 @@ function renderLyricPicker() {
   }));
 }
 
-async function openShareCard(t) {
+async function openShareCard(t, { pick = [] } = {}) {
   if (!t) return;
   const token = ++cardState.token;
   Object.assign(cardState, { track: t, style: 'color', lines: [], lyrics: null, art: null, color: DEFAULT_COLOR });
@@ -183,7 +183,14 @@ async function openShareCard(t) {
   if (token !== cardState.token) return;
   const raw = lyr?.synced ? lyr.synced.map((l) => l.text) : (lyr?.plain || '').split('\n');
   cardState.lyrics = [...new Set(raw.map((s) => s.trim()).filter((s) => s && !/^\[.*\]$/.test(s)))].slice(0, 120);
+  // Baris yang dipilih langsung dari tampilan lirik
+  cardState.lines = [...new Set(pick.map((s) => cardState.lyrics.indexOf(s.trim())).filter((i) => i >= 0))]
+    .sort((a, b) => a - b).slice(0, CARD_MAX_LINES);
   renderLyricPicker();
+  if (cardState.lines.length) {
+    redrawCard();
+    $('#card-lyrics .card-line.on')?.scrollIntoView({ block: 'center' });
+  }
 }
 
 async function cardBlob() {

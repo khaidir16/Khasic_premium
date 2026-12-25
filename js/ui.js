@@ -373,6 +373,19 @@ function enableReorder(list, onMove) {
 
 /* ---------- Dialog & bagikan ---------- */
 
+// Dialog pilihan sederhana; hasilnya nilai tombol yang dipilih ('' bila ditutup/Esc)
+function askChoice({ title, text = '', choices }) {
+  return new Promise((resolve) => {
+    const d = el('dialog', { class: 'ask-dialog' }, el('form', { method: 'dialog' },
+      el('h2', { text: title }),
+      text ? el('p', { class: 'muted', text }) : null,
+      el('div', { class: 'dialog-actions' }, choices.map((c) => el('button', { value: c.value, class: c.primary ? 'primary' : 'ghost' }, c.label)))));
+    d.addEventListener('close', () => { resolve(d.returnValue || ''); d.remove(); }, { once: true });
+    document.body.append(d);
+    d.showModal();
+  });
+}
+
 function editPlaylistDialog(p) {
   const d = $('#dlg-playlist');
   $('#pl-name').value = p.name;

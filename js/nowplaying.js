@@ -68,13 +68,14 @@ function renderNowPlaying() {
 
 function playbackLabel() {
   const pb = state.playback;
+  const smart = state.current && state.smartKeys.has(keyOf(state.current)) ? '✨ Acak Pintar • ' : '';
   if (remoteActive()) return `Di ${connect.remote.name}`;
-  if (state.resolving) return 'Mencari…';
-  if (pb?.preview) return 'Preview 30 detik';
-  if (pb?.kind === 'yt') return 'Diputar via YouTube';
+  if (state.resolving) return `${smart}Mencari…`;
+  if (pb?.preview) return `${smart}Preview 30 detik`;
+  if (pb?.kind === 'yt') return `${smart}Diputar via YouTube`;
   if (state.current?.live) return 'Siaran langsung';
-  if (state.current && state.current.source !== 'catalog') return `Dari ${SOURCE_LABEL[state.current.source]}`;
-  return '';
+  if (state.current && state.current.source !== 'catalog') return `${smart}Dari ${SOURCE_LABEL[state.current.source]}`;
+  return smart ? '✨ Acak Pintar' : '';
 }
 
 /* ---------- Lirik ---------- */
@@ -84,6 +85,10 @@ const lyricViews = new Map(); // container -> { key, lines: [{t, node}], active,
 async function mountLyrics(container, { compact = false } = {}) {
   const t = state.current;
   if (!container) return;
+  // Sedang memilih baris untuk dibagikan pada lagu yang sama: jangan muat ulang (pilihan akan hilang)
+  const prev = lyricViews.get(container);
+  if (prev?.select && t && prev.key === keyOf(t) && container.isConnected) return;
+  stopLyricPick(container);
   if (!t) {
     container.replaceChildren(el('p', { class: 'muted', text: 'Putar lagu untuk melihat liriknya.' }));
     return;
@@ -94,7 +99,7 @@ async function mountLyrics(container, { compact = false } = {}) {
     container.replaceChildren(el('p', { class: 'lyr-empty', text: '📻 Siaran radio langsung' }), el('p', { class: 'muted', text: 'Lirik tidak tersedia untuk radio.' }));
     return;
   }
-  const view = { key, lines: [], active: -1, userScrollAt: 0, compact };
+  const view = { key, lines: [], active: -1, userScrollAt: 0, compact, select: null };
   lyricViews.set(container, view);
   container.replaceChildren(el('p', { class: 'muted', text: 'Memuat lirik…' }));
   let data;
@@ -116,7 +121,11 @@ async function mountLyrics(container, { compact = false } = {}) {
     for (const line of data.synced) {
       const node = el('p', {
         class: 'lyr-line', title: `Lompat ke ${fmt(line.t)}`,
-        onclick: () => { seek(line.t); view.userScrollAt = 0; },
+        onclick: () => {
+          if (view.select) return toggleLyricPick(view, node);
+          seek(line.t);
+          view.userScrollAt = 0;
+        },
       }, line.text || '♪');
       view.lines.push({ t: line.t, node });
       nodes.push(node);
@@ -128,7 +137,10 @@ async function mountLyrics(container, { compact = false } = {}) {
       class: 'lyr-note',
       text: state.playback?.preview ? 'Preview 30 detik: lirik tidak mengikuti lagu. Isi API key YouTube untuk lagu penuh.' : 'Lirik ini belum tersinkron dengan lagu.',
     }));
-    for (const line of text.split('\n')) nodes.push(el('p', { class: 'lyr-line plain' }, line || ' '));
+    for (const line of text.split('\n')) {
+      const node = el('p', { class: 'lyr-line plain', onclick: () => view.select && toggleLyricPick(view, node) }, line || ' ');
+      nodes.push(node);
+    }
   }
   nodes.push(el('p', { class: 'lyr-credit' }, 'Lirik dari ', el('a', { href: 'https://lrclib.net', target: '_blank', rel: 'noopener' }, 'LRCLIB')));
   container.replaceChildren(...nodes);
@@ -153,8 +165,8 @@ function syncLyrics(time, force = false) {
       l.node.classList.toggle('active', i === idx);
       l.node.classList.toggle('past', i < idx);
     });
-    // Ikuti lirik otomatis kecuali pengguna baru saja menggulir sendiri
-    if (idx >= 0 && Date.now() - view.userScrollAt > 4000 && container.offsetParent) {
+    // Ikuti lirik otomatis kecuali pengguna baru saja menggulir sendiri atau sedang memilih baris
+    if (idx >= 0 && !view.select && Date.now() - view.userScrollAt > 4000 && container.offsetParent) {
       const node = view.lines[idx].node;
       const scroller = view.compact ? container : $('.main');
       const target = node.offsetTop - scroller.clientHeight * 0.35;
@@ -168,4 +180,51 @@ function refreshLyricViews() {
     if (container.isConnected) mountLyrics(container, { compact: view.compact });
     else lyricViews.delete(container);
   }
+}
+
+/* ---------- Bagikan lirik: pilih baris langsung di tampilan lirik ---------- */
+
+const LYRIC_PICK_MAX = 4;
+
+function startLyricPick(container) {
+  const view = container && lyricViews.get(container);
+  if (!view || !state.current) return;
+  if (view.select) return stopLyricPick(container);
+  if (!$$('.lyr-line', container).some((n) => n.textContent.trim() && n.textContent.trim() !== '♪')) {
+    return toast('Lirik lagu ini tidak tersedia.');
+  }
+  view.select = [];
+  container.classList.add('picking');
+  view.info = el('span', { class: 'lyr-pick-info', text: `Ketuk baris lirik (maks. ${LYRIC_PICK_MAX})` });
+  view.bar = el('div', { class: 'lyr-pickbar' }, view.info,
+    el('button', { type: 'button', class: 'ghost small', onclick: () => stopLyricPick(container) }, 'Batal'),
+    el('button', {
+      type: 'button', class: 'primary small',
+      onclick: () => {
+        const t = state.current;
+        const order = $$('.lyr-line', container);
+        const pick = [...view.select].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((n) => n.textContent.trim());
+        stopLyricPick(container);
+        openShareCard(t, { pick });
+      },
+    }, 'Bagikan'));
+  container.before(view.bar);
+}
+
+function toggleLyricPick(view, node) {
+  const text = node.textContent.trim();
+  if (!text || text === '♪') return;
+  if (view.select.includes(node)) view.select = view.select.filter((n) => n !== node);
+  else if (view.select.length >= LYRIC_PICK_MAX) return toast(`Maksimal ${LYRIC_PICK_MAX} baris lirik`);
+  else view.select.push(node);
+  node.classList.toggle('picked', view.select.includes(node));
+  view.info.textContent = view.select.length ? `${view.select.length} dari ${LYRIC_PICK_MAX} baris dipilih` : `Ketuk baris lirik (maks. ${LYRIC_PICK_MAX})`;
+}
+
+function stopLyricPick(container) {
+  const view = lyricViews.get(container);
+  container.classList.remove('picking');
+  for (const n of $$('.lyr-line.picked', container)) n.classList.remove('picked');
+  if (container.previousElementSibling?.classList.contains('lyr-pickbar')) container.previousElementSibling.remove();
+  if (view) Object.assign(view, { select: null, bar: null, info: null });
 }
