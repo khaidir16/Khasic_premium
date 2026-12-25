@@ -93,16 +93,19 @@ const visibleGenres = () => GENRES.filter((g) => (rc.genres || []).includes(g.id
 /* ---------- Pengumuman & maintenance ---------- */
 
 const ANN_TYPES = { info: { label: 'Info', icon: '📣' }, promo: { label: 'Promo', icon: '♥' }, warn: { label: 'Peringatan', icon: '🛡' } };
+// Link pengumuman hanya boleh ke https:// atau halaman di aplikasi (#/…), bukan javascript:, data:, dll.
+const SAFE_LINK = /^(https:\/\/|#\/)/i;
 
 function announcementBanner(a = rc.announcement, { preview = false } = {}) {
   if (!a?.on || !a.text?.trim()) return null;
   if (!preview && ((a.start && Date.now() < a.start) || (a.end && Date.now() > a.end))) return null; // di luar jadwal
   const hash = `${a.type}|${a.text}|${a.link}|${a.image}`;
   if (!preview && store.get('annDismissed', '') === hash) return null;
+  const link = SAFE_LINK.test(a.link || '') ? a.link : '';
   const box = el('div', { class: `banner ${a.type in ANN_TYPES ? a.type : 'info'}${a.image ? ' has-image' : ''}`, role: 'status' },
     a.image ? el('img', { class: 'banner-img', src: a.image, alt: '', onerror: (e) => e.currentTarget.remove() }) : el('span', { class: 'banner-icon', text: ANN_TYPES[a.type]?.icon || '📣' }),
     el('div', { class: 'banner-text', text: a.text }),
-    a.link ? el('a', { class: 'banner-link', href: a.link, target: a.link.startsWith('#') ? null : '_blank', rel: 'noopener' }, a.linkText || 'Lihat') : null,
+    link ? el('a', { class: 'banner-link', href: link, target: link.startsWith('#') ? null : '_blank', rel: 'noopener' }, a.linkText || 'Lihat') : null,
     preview ? null : el('button', {
       class: 'icon', 'aria-label': 'Tutup pengumuman',
       onclick: () => { store.set('annDismissed', hash); box.remove(); },
@@ -460,7 +463,14 @@ function adminPengumuman(body) {
     field('Gambar (opsional)', imageIn),
     el('div', { class: 'two-col' }, field('Tampil mulai', start), field('Tampil sampai', end)), sched,
     el('h3', { text: 'Pratinjau' }), preview),
-  el('div', { class: 'admin-actions' }, el('button', { class: 'primary', onclick: () => saveConfig({ announcement: { ...cur(), on: on.checked } }) }, 'Simpan')));
+  el('div', { class: 'admin-actions' }, el('button', {
+    class: 'primary',
+    onclick: () => {
+      const c = cur();
+      if (c.link && !SAFE_LINK.test(c.link)) return toast('Link harus diawali https:// atau #/');
+      saveConfig({ announcement: { ...c, on: on.checked } });
+    },
+  }, 'Simpan')));
 }
 
 function adminBeranda(body) {
@@ -543,6 +553,8 @@ async function adminLagu(body) {
   }
 }
 
+const TRUSTED_ART = /^https:\/\/([\w-]+\.)*(mzstatic\.com|ytimg\.com|jamendo\.com|audius\.co)\//;
+
 async function adminStatistik(body) {
   const box = el('div', {}, loading(true));
   body.append(box);
@@ -562,7 +574,9 @@ async function adminStatistik(body) {
     const topTracks = top.docs.map((d) => {
       const x = d.data();
       const [source, ...rest] = d.id.split(':');
-      return { source, id: rest.join(':'), title: x.title, artist: x.artist, artwork: x.artwork, count: x.count };
+      // statTracks bisa ditulis siapa pun: gambar dari host lain tidak dimuat agar IP admin tidak bocor
+      const artwork = TRUSTED_ART.test(x.artwork || '') ? x.artwork : '';
+      return { source, id: rest.join(':'), title: x.title, artist: x.artist, artwork, count: x.count };
     });
     box.replaceChildren(
       el('div', { class: 'stat-cards' },

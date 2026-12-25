@@ -86,8 +86,13 @@ service cloud.firestore {
     // Token notifikasi push: perangkat mendaftarkan dirinya; hanya admin yang bisa membaca/menghapus
     match /pushTokens/{token} {
       allow read, delete: if isAdmin();
-      allow create, update: if token.size() < 400
-        && request.resource.data.keys().hasOnly(['uid', 'at', 'ua', 'lang'])
+      allow create: if token.size() < 400 && validPushToken();
+      // Token yang sudah terhubung ke akun hanya bisa diubah oleh pemilik akun itu
+      allow update: if validPushToken()
+        && (resource.data.uid == '' || (signedIn() && resource.data.uid == request.auth.uid));
+    }
+    function validPushToken() {
+      return request.resource.data.keys().hasOnly(['uid', 'at', 'ua', 'lang'])
         && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid));
     }
     match /pushLog/{id} {
@@ -131,21 +136,29 @@ service cloud.firestore {
       allow delete: if true;
     }
 
-    // Cache bersama lagu katalog -> ID video YouTube; perbaikan admin dikunci (locked)
+    // Cache bersama lagu katalog -> ID video YouTube; perbaikan admin dikunci (locked).
+    // Pengguna biasa harus login, dan hanya boleh mengubah entri buatannya sendiri (by == uid).
+    // Entri dari server/precache.js dan entri lama tanpa `by` hanya bisa diubah admin.
     match /yt/{key} {
       allow read: if true;
-      allow create: if isAdmin() ? validYtAdmin(key) : validYt(key);
+      allow create: if isAdmin() ? validYtAdmin(key) : (signedIn() && validYt(key));
       allow update: if isAdmin() ? validYtAdmin(key)
-        : (signedIn() && validYt(key) && !resource.data.get('locked', false));
+        : (signedIn() && validYt(key) && resource.data.get('by', '') == request.auth.uid
+          && !resource.data.get('locked', false));
       allow delete: if isAdmin();
+    }
+    function ytIdAt(d, i) {
+      return d.ids.size() <= i || (d.ids[i] is string && d.ids[i].matches('^[A-Za-z0-9_-]{11}$'));
     }
     function validIds(d) {
       return d.ids is list && d.ids.size() >= 1 && d.ids.size() <= 6
-        && d.ids[0] is string && d.ids[0].matches('^[A-Za-z0-9_-]{11}$') && d.at is int;
+        && ytIdAt(d, 0) && ytIdAt(d, 1) && ytIdAt(d, 2) && ytIdAt(d, 3) && ytIdAt(d, 4) && ytIdAt(d, 5)
+        && d.at is int;
     }
     function validYt(key) {
       let d = request.resource.data;
-      return key.matches('^catalog:[0-9]{1,20}$') && d.keys().hasOnly(['ids', 'at']) && validIds(d);
+      return key.matches('^catalog:[0-9]{1,20}$') && d.keys().hasOnly(['ids', 'at', 'by'])
+        && d.by == request.auth.uid && validIds(d);
     }
     function validYtAdmin(key) {
       let d = request.resource.data;
@@ -169,7 +182,8 @@ service cloud.firestore {
         && request.resource.data.count == (resource == null ? 1 : resource.data.count + 1)
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.artist is string && request.resource.data.artist.size() <= 200
-        && request.resource.data.artwork is string && request.resource.data.artwork.size() <= 500;
+        && request.resource.data.artwork is string && request.resource.data.artwork.size() <= 500
+        && (request.resource.data.artwork == '' || request.resource.data.artwork.matches('^https://[^\\s]+$'));
     }
   }
 }

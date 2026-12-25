@@ -11,6 +11,20 @@ const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/
 const qrDoc = (sid) => cloud.db.collection('qrlogin').doc(sid);
 const qrAesKey = (raw, usage) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [usage]);
 
+// Angka pencocokan 2 digit dari kunci QR. Komputer menampilkannya; di HP pengguna harus memilih angka yang sama,
+// sehingga tautan QR yang dikirim orang lain (tanpa layar komputer di depan korban) tidak cukup untuk disetujui.
+async function qrMatchCode(raw) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+  return String(10 + ((h[0] << 8) | h[1]) % 90);
+}
+
+function setQrMatch(code) {
+  const m = $('#qr-match');
+  if (!m) return;
+  m.hidden = !code;
+  m.replaceChildren(...(code ? [el('span', { class: 'muted small', text: 'Angka pencocokan (pilih angka ini di HP):' }), el('b', { text: code })] : []));
+}
+
 /* ---------- Komputer: tampilkan QR & tunggu persetujuan ---------- */
 
 function setQrStatus(text, actions = []) {
@@ -23,6 +37,7 @@ function stopQrSession() {
   qrl.unsub?.();
   clearTimeout(qrl.timer);
   if (qrl.sid && cloud.db) qrDoc(qrl.sid).delete().catch(() => {});
+  setQrMatch('');
   Object.assign(qrl, { sid: '', key: null, unsub: null, timer: null });
 }
 
@@ -54,6 +69,7 @@ async function newQrCode() {
     q.addData(`${location.origin}${location.pathname}#/qr/${sid}/${b64u(raw)}`);
     q.make();
     box.replaceChildren(el('img', { src: q.createDataURL(8, 2), alt: 'Kode QR untuk masuk' }));
+    setQrMatch(await qrMatchCode(raw));
     setQrStatus('Menunggu dipindai…');
     qrl.unsub = qrDoc(sid).onSnapshot((snap) => onQrSnap(sid, snap), () => {});
     qrl.timer = setTimeout(() => {
@@ -70,7 +86,7 @@ async function newQrCode() {
 async function onQrSnap(sid, snap) {
   if (sid !== qrl.sid || !snap.exists) return;
   const d = snap.data();
-  if (d.status === 'seen') return setQrStatus('Sudah dipindai. Setujui di HP dan pilih akun Google…');
+  if (d.status === 'seen') return setQrStatus('Sudah dipindai. Pilih angka yang sama di HP, lalu pilih akun Google…');
   if (d.status === 'cancel') {
     stopQrSession();
     $('#qr-box').classList.add('expired');
@@ -118,11 +134,17 @@ function pageQr(page, sid, key) {
       const d = snap.data();
       if (!snap.exists || !['wait', 'seen'].includes(d.status)) throw new Error('Kode QR sudah kedaluwarsa. Buat kode baru di komputer, lalu pindai lagi.');
       if (d.status === 'wait') ref.update({ status: 'seen' }).catch(() => {});
+      const code = await qrMatchCode(unb64u(k));
+      const choices = new Set([code]);
+      while (choices.size < 3) choices.add(String(10 + Math.floor(Math.random() * 90)));
+      const pickNum = (n) => (n === code ? approveQr(sid, k) : mismatchQr(sid, body));
       body.replaceChildren(
         el('div', { class: 'qr-device' }, el('span', { class: 'dev-ico' }, icon('monitor')), el('b', { text: d.ua || 'Komputer' })),
         el('p', { class: 'info-box' }, `⚠ Lanjutkan hanya jika kode QR ini tampil di layar komputermu sendiri di ${location.host}. `
           + 'Jangan memindai kode QR yang dikirim orang lain, karena orang itu bisa masuk ke akunmu.'),
-        el('button', { class: 'primary google-btn', onclick: () => approveQr(sid, k) }, 'Izinkan & pilih akun Google'),
+        el('p', { text: 'Pilih angka yang tampil di layar komputer:' }),
+        el('div', { class: 'qr-choices' }, [...choices].sort(() => Math.random() - 0.5)
+          .map((n) => el('button', { type: 'button', class: 'ghost', onclick: () => pickNum(n) }, n))),
         el('button', { class: 'ghost', onclick: () => rejectQr(sid) }, 'Batal'));
     } catch (err) {
       body.replaceChildren(el('p', { class: 'muted', text: err.message }));
@@ -140,6 +162,14 @@ function rejectQr(sid) {
   qrl.scan = null;
   if (cloud.db) qrDoc(sid).update({ status: 'cancel' }).catch(() => {});
   navigate('/', { replace: true });
+}
+
+// Angka salah: batalkan permintaan ini agar tidak bisa ditebak ulang
+function mismatchQr(sid, body) {
+  qrl.scan = null;
+  if (cloud.db) qrDoc(sid).update({ status: 'cancel' }).catch(() => {});
+  body.replaceChildren(el('p', { class: 'muted', text: 'Angka tidak cocok, jadi permintaan masuk ini dibatalkan. '
+    + 'Jika komputer itu milikmu, buat kode baru di komputer lalu pindai lagi.' }));
 }
 
 // Dipanggil oleh handleAuthReturn saat kembali dari pemilihan akun Google untuk menyetujui QR

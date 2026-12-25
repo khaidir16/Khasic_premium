@@ -382,8 +382,9 @@ async function cloudGetYt(key) {
 }
 
 function cloudPutYt(key, ids) {
-  if (!cloud.db || !/^catalog:\d+$/.test(key) || !ids.length) return;
-  cloud.db.collection('yt').doc(key).set({ ids: ids.slice(0, 6), at: Date.now() }).catch(() => { /* tanpa izin/offline: abaikan */ });
+  if (!cloud.db || !cloud.user || !/^catalog:\d+$/.test(key) || !ids.length) return;
+  cloud.db.collection('yt').doc(key).set({ ids: ids.slice(0, 6), at: Date.now(), by: cloud.user.uid })
+    .catch(() => { /* entri milik orang lain, tanpa izin, atau offline: abaikan */ });
 }
 
 /* ---------- Tampilan akun ---------- */
@@ -450,7 +451,7 @@ function recordPlay(t) {
   if (!/^[\w:.-]{1,120}$/.test(keyOf(t))) return;
   cloud.db.collection('statTracks').doc(keyOf(t)).set({
     count: inc, title: String(t.title || '').slice(0, 200), artist: String(t.artist || '').slice(0, 200),
-    artwork: String(t.artwork || '').slice(0, 500), last: Date.now(),
+    artwork: /^https:\/\/\S+$/.test(t.artwork || '') ? t.artwork.slice(0, 500) : '', last: Date.now(),
   }, { merge: true }).catch(() => {});
 }
 

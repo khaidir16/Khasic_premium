@@ -43,7 +43,8 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
 
 **Akun & sinkronisasi (Firebase, opsional)**: masuk dengan Google → playlist, Lagu yang Disukai, artis diikuti &
 album tersimpan tersinkron real-time di semua perangkat. **Cache bersama**: lagu yang sudah dicocokkan ke YouTube oleh
-satu pengguna tidak memakai kuota lagi untuk pengguna lain.
+satu pengguna tidak memakai kuota lagi untuk pengguna lain. Hanya pengguna yang login yang bisa menambah entri cache, dan
+setiap entri hanya bisa diubah oleh pembuatnya (`by` = uid) atau admin; entri dari pra-cache hanya bisa diubah admin.
 
 **Panel Admin** (`#/admin`, untuk superadmin & admin): nama aplikasi & warna aksen, API key global,
 mode maintenance, pengumuman di Beranda, susunan bagian Beranda/chart/genre, **Playlist Pilihan Editor**,
@@ -117,8 +118,11 @@ pilihan "Tambahkan saja" / "Jangan tambahkan" (untuk banyak lagu: "Tambahkan yan
 Bagikan; kartu Story terbuka dengan baris itu sudah terpilih.
 
 **Masuk dengan kode QR**: di halaman Akun versi komputer, tombol "Masuk dengan kode QR dari HP" menampilkan kode QR
-(berlaku 3 menit). Pindai dengan kamera HP, setujui, lalu pilih akun Google di HP; komputer masuk tanpa mengetik kata sandi
-dan HP tidak ikut masuk. Kunci AES-256 hanya ada di QR (bagian `#` alamat), sehingga `qrlogin/{id}` di Firestore hanya
+(berlaku 3 menit) beserta angka pencocokan 2 digit. Pindai dengan kamera HP, pilih angka yang sama dari tiga pilihan, lalu
+pilih akun Google di HP; komputer masuk tanpa mengetik kata sandi dan HP tidak ikut masuk. Angka pencocokan diturunkan dari
+kunci QR, sehingga orang yang mengirim tautan QR miliknya ke orang lain tidak bisa membuat korban menyetujuinya tanpa melihat
+layar komputer. Angka yang salah langsung membatalkan permintaan. Kunci AES-256 hanya ada di QR (bagian `#` alamat),
+sehingga `qrlogin/{id}` di Firestore hanya
 berisi token terenkripsi. Dokumen dihapus saat login berhasil, kode kedaluwarsa, dialog ditutup, atau tab ditutup, dan
 aturan Firestore menolak perubahan setelah `expireAt`.
 
@@ -156,7 +160,9 @@ python3 -m http.server 8000
 Buka <http://localhost:8000>, lalu isi key di **⚙ Pengaturan**.
 
 Atau salin `js/config.example.js` menjadi `js/config.local.js` dan isi key di sana: key itu dipakai otomatis
-sebagai default (file `config.local.js` tidak ikut di-commit, lihat `.gitignore`).
+sebagai default. File `config.local.js` tidak ikut di-commit (lihat `.gitignore`), tetapi ikut di-deploy ke Firebase
+Hosting dan bisa dibaca siapa pun, jadi key itu wajib dibatasi di Google Cloud: *Websites* hanya domain MusikKu dan
+*API restrictions* hanya YouTube Data API v3.
 
 ## Firebase (hosting + akun + cache bersama)
 1. Buat project di [console.firebase.google.com](https://console.firebase.google.com) (paket gratis Spark).
