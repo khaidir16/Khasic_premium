@@ -80,6 +80,17 @@ MusikKu (cek Origin), membatasi 30 permintaan/menit per IP, dan menyimpan hasil 
 NODE=~/.local/node/bin/node CLOUDFLARED=~/.local/bin/cloudflared server/start.sh >> ~/.musikku-search.log 2>&1
 ```
 
+**Pra-cache** (`server/precache.js`): mencocokkan lagu populer ke video YouTube lewat pencarian server, lalu menyimpannya ke
+cache bersama `yt/catalog:{id}`, sehingga lagu-lagu itu diputar penuh tanpa kuota. Sumbernya chart iTunes Indonesia
+(umum + ±30 genre), Amerika, Inggris, dan Jepang, ditambah 10 lagu teratas artis-artisnya (±4.200 lagu). Penilaian video
+sama dengan aplikasi; video yang meragukan dilewati (dicoba lagi setelah 30 hari) dan cache yang sudah ada tidak ditimpa.
+Satu pencarian setiap 2,5–4 detik, maksimal 2.500 lagu per putaran; putaran berhenti bila YouTube mulai menolak.
+
+```
+node server/precache.js --daily >> ~/.musikku-precache.log 2>&1   # ulangi setiap 24 jam
+node server/precache.js --max 100                                  # sekali jalan, 100 lagu
+```
+
 **Bahasa Indonesia/English** (Pengaturan → Bahasa / Language, aplikasi dimuat ulang): teks di kode tetap berbahasa
 Indonesia. Saat English dipilih, `js/i18n.js` menerjemahkan teks yang tampil lewat kamus `js/i18n-en.js` (cocok persis,
 atau pola dengan `{}` untuk bagian yang berubah). Judul lagu, nama artis, dan lirik tidak diterjemahkan. Tanggal dan angka

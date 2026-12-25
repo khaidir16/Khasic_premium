@@ -44,7 +44,7 @@ function collectVideos(node, out) {
   for (const k of Object.keys(node)) collectVideos(node[k], out);
 }
 
-async function searchYouTube(q, n) {
+async function searchYouTube(q, n, attempt = 0) {
   // sp=EgIQAQ%3D%3D: hanya video
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=EgIQAQ%253D%253D`;
   const ctrl = new AbortController();
@@ -65,7 +65,11 @@ async function searchYouTube(q, n) {
     clearTimeout(timer);
   }
   const m = /var ytInitialData = (\{.*?\});<\/script>/s.exec(html);
-  if (!m) throw new Error('format halaman YouTube berubah');
+  if (!m) {
+    // Sesekali YouTube mengirim halaman versi lain: coba sekali lagi
+    if (attempt < 1) { await new Promise((r) => setTimeout(r, 1500)); return searchYouTube(q, n, attempt + 1); }
+    throw new Error('format halaman YouTube berubah');
+  }
   const vids = [];
   collectVideos(JSON.parse(m[1]), vids);
   return vids.filter((v) => v.lengthText).slice(0, n).map((v) => ({
@@ -128,4 +132,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`Server pencarian MusikKu di http://127.0.0.1:${PORT}`));
+module.exports = { searchYouTube };
+
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => console.log(`Server pencarian MusikKu di http://127.0.0.1:${PORT}`));
+}
