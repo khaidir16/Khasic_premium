@@ -1111,6 +1111,24 @@ body.jam-on .page { padding-bottom: 140px; }
 .me-hero h1 { font-size: 26px; margin: 6px 0 0; }
 .me-hero p { margin: 0; }
 .google-btn { padding: 12px 28px; font-size: 16px; }
+/* Masuk dengan kode QR */
+.qr-box {
+  position: relative; width: 232px; height: 232px; margin: 16px auto 8px; padding: 10px; border-radius: 14px; background: #fff;
+  display: grid; place-items: center; box-sizing: border-box;
+}
+.qr-box img { width: 100%; height: 100%; image-rendering: pixelated; transition: opacity .2s, filter .2s; }
+.qr-box .skeleton { width: 100%; height: 100%; }
+.qr-box.expired img { opacity: .15; filter: blur(2px); }
+.qr-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 36px; text-align: center; margin: 0; }
+.qr-ico { font-size: 56px; line-height: 1; }
+.qr-approve { max-width: 440px; margin: 0 auto; display: grid; gap: 12px; }
+.qr-approve .info-box { margin: 0; line-height: 1.45; }
+.qr-approve .google-btn { width: 100%; }
+.qr-approve .ghost { justify-content: center; text-align: center; }
+.qr-device {
+  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: rgba(var(--fg), .06); font-size: 16px;
+}
+.qr-device .ic { width: 26px; height: 26px; }
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .acct-tile {
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid rgba(var(--fg), .06);

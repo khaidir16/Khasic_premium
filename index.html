@@ -252,6 +252,16 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-qr">
+    <form method="dialog">
+      <h2>Masuk dengan kode QR</h2>
+      <p class="muted small">Pindai kode ini dengan kamera HP, lalu pilih akun Google di HP. Komputer ini akan masuk otomatis tanpa mengetik kata sandi.</p>
+      <div id="qr-box" class="qr-box"></div>
+      <p id="qr-status" class="qr-status muted small"></p>
+      <div class="dialog-actions"><button value="cancel" class="ghost">Tutup</button></div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-devices">
     <form method="dialog">
       <h2>Hubungkan ke perangkat</h2>
@@ -390,6 +400,7 @@
   <script src="js/homefeed.js"></script>
   <script src="js/homex.js"></script>
   <script src="js/connect.js"></script>
+  <script src="js/qrlogin.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/main.js"></script>
 </body>

@@ -262,6 +262,7 @@ const ACTIONS = {
   forward: () => history.forward(),
   account: () => closeNowPlaying('/me'),
   signin: () => signIn(),
+  'qr-login': () => openQrLogin(),
   'switch-account': () => signOut().then(() => signIn()),
   install: () => installApp(),
   'close-dialog': (e, b) => b.closest('dialog')?.close(),

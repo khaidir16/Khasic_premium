@@ -31,6 +31,8 @@ const ROUTES = [
   [/^\/p\/([\w-]+)$/, pageShared],
   [/^\/jam\/([\w-]+)$/, pageJam],
   [/^\/me$/, pageMe],
+  [/^\/qr\/([\w-]{22})(?:\/([\w-]{43}))?$/, pageQr],
+  [/^\/qr-ok$/, pageQrOk],
 ];
 
 function parseRoute() {

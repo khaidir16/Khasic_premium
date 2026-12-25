@@ -126,13 +126,19 @@ function handleAuthReturn() {
   store.set('authState', null);
   const err = q.get('e');
   if (err) {
+    if (safeRet === '/qr-ok') store.set('qrPending', null);
     toast(err === 'cancelled' ? 'Login dibatalkan' : authErrorMessage({ code: err }));
     return true;
   }
   const idToken = q.get('t');
   const accessToken = q.get('a');
-  if (!idToken && !accessToken) return true;
   const stateOk = saved && saved.s === q.get('s') && Date.now() - saved.at < 15 * 60e3;
+  // Menyetujui login komputer lewat QR: token dikirim ke komputer, HP ini tidak ikut masuk
+  if (safeRet === '/qr-ok') {
+    finishQrApproval(stateOk, idToken, accessToken);
+    return true;
+  }
+  if (!idToken && !accessToken) return true;
   if (!stateOk) {
     // Penyimpanan bisa berbeda (mis. aplikasi iOS di Layar Utama): minta konfirmasi akun agar tidak bisa dipaksa masuk
     const who = idToken ? decodeJwt(idToken).email : '';

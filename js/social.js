@@ -484,6 +484,8 @@ function pageMe(page) {
         ? 'Simpan playlist & lagu yang disukai di semua perangkatmu, ikuti teman, dan Dengar Bareng.'
         : 'Fitur akun belum aktif.' }),
       cloud.enabled ? el('button', { class: 'primary google-btn', 'data-act': 'signin' }, 'Masuk dengan Google') : null,
+      cloud.enabled && !isMobileDevice()
+        ? el('button', { class: 'ghost qr-btn', 'data-act': 'qr-login' }, '📱 Masuk dengan kode QR dari HP') : null,
       cloud.enabled && (isMobileDevice() || isStandalone())
         ? el('p', { class: 'muted small', text: 'Halaman login Google dibuka di tab ini, lalu kamu otomatis kembali ke sini.' }) : null),
     installCard({ force: true }) || '',

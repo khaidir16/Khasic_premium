@@ -68,6 +68,12 @@ tablet/laptop lain yang membuka MusikKu dengan akun yang sama. Pilih perangkat u
 geser, volume, pilih lagu, antrian) atau memindahkan lagu yang sedang diputar beserta posisinya; pilih "Perangkat ini" untuk
 mengambilnya kembali. Data di `users/{uid}/devices/{id}` (status diperbarui saat lagu/status berubah + tiap 3 menit).
 
+**Masuk dengan kode QR**: di halaman Akun versi komputer, tombol "Masuk dengan kode QR dari HP" menampilkan kode QR
+(berlaku 3 menit). Pindai dengan kamera HP, setujui, lalu pilih akun Google di HP; komputer masuk tanpa mengetik kata sandi
+dan HP tidak ikut masuk. Kunci AES-256 hanya ada di QR (bagian `#` alamat), sehingga `qrlogin/{id}` di Firestore hanya
+berisi token terenkripsi. Dokumen dihapus saat login berhasil, kode kedaluwarsa, dialog ditutup, atau tab ditutup, dan
+aturan Firestore menolak perubahan setelah `expireAt`.
+
 **Beranda ala Spotify**: chip filter (Semua/Musik/Radio/Rilis baru), akses cepat 8 kotak campuran (Disukai, konteks terakhir,
 Untuk Kamu, radio artis, Daily Mix), *Pilihan minggu ini* dengan sampul editorial, *Lanjutkan mendengarkan*, **Radio artis**
 (`#/artistradio/<id>`: lagu artis + kolaborator + genre yang sama, diperbarui harian), **Rilis Baru Indonesia** (`#/newreleases`).
@@ -165,5 +171,7 @@ js/blend.js        Blend (selera kamu + teman)
 js/history.js      Riwayat putar
 js/homefeed.js     rekomendasi tambahan di Beranda
 js/connect.js      kontrol dari perangkat lain (ala Spotify Connect)
+js/qrlogin.js      masuk dengan kode QR (komputer menampilkan, HP menyetujui)
+js/vendor/qrcode.js  pembuat kode QR (qrcode-generator, MIT, Kazuhiko Arase)
 js/homex.js        chip Beranda, sampul editorial & radio artis, Lanjutkan mendengarkan, Rilis Baru Indonesia
 ```

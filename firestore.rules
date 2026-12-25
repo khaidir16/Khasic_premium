@@ -110,6 +110,27 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Masuk dengan kode QR: komputer membuat permintaan, HP mengisi token terenkripsi (kunci hanya di QR).
+    // Tanpa login (komputer belum masuk); ID acak 128-bit, hanya bisa dibaca bila ID-nya diketahui.
+    match /qrlogin/{sid} {
+      allow get: if true;
+      allow create: if sid.matches('^[A-Za-z0-9_-]{22}$')
+        && request.resource.data.keys().hasOnly(['status', 'ua', 'created', 'expireAt'])
+        && request.resource.data.status == 'wait'
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 80
+        && request.resource.data.created is int
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt < request.time + duration.value(15, 'm');
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'iv', 'ct'])
+        && resource.data.status in ['wait', 'seen']
+        && request.resource.data.status in ['seen', 'done', 'cancel']
+        && resource.data.expireAt > request.time
+        && (request.resource.data.status != 'done'
+          || (request.resource.data.iv is string && request.resource.data.iv.size() <= 32
+            && request.resource.data.ct is string && request.resource.data.ct.size() <= 12000));
+      allow delete: if true;
+    }
+
     // Cache bersama lagu katalog -> ID video YouTube; perbaikan admin dikunci (locked)
     match /yt/{key} {
       allow read: if true;
