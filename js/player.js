@@ -444,32 +444,48 @@ function playFromUserQueue(i) {
 
 /* ---------- Radio & putar otomatis ---------- */
 
-async function similarPool(seed) {
-  let pool = [];
-  if (seed.source === 'radio') return { pool: await radioStations('id').catch(() => []), top: [] };
-  if (seed.source === 'catalog' && seed.artistId) pool = await artistSongs(seed.artistId).catch(() => []);
-  else if (seed.source === 'catalog' || seed.source === 'youtube') pool = await searchCatalog(mainArtist(seed.artist) || seed.title).catch(() => []);
-  else if (seed.source === 'audius') pool = await trendingAudius().catch(() => []);
-  else if (seed.source === 'jamendo') pool = await searchJamendo('').catch(() => []);
-  const top = await chart('id').catch(() => []);
-  return { pool, top };
+// Lagu dari Audius/Jamendo/radio dilanjutkan dari sumbernya sendiri; lagu katalog & YouTube memakai similarTo()
+async function otherSourcePool(seed) {
+  if (seed.source === 'radio') return radioStations('id').catch(() => []);
+  if (seed.source === 'audius') return trendingAudius().catch(() => []);
+  if (seed.source === 'jamendo') return searchJamendo('').catch(() => []);
+  return null;
 }
 
-// Saat antrian habis: lanjutkan dengan lagu dari artis yang sama + lagu populer.
+// Rekomendasi disiapkan saat lagu terakhir di antrian mulai diputar, agar tidak ada jeda ketika antrian habis
+let radioPrefetch = null;
+function prefetchRadio() {
+  const t = state.current;
+  if (!t || !state.autoplay || state.userQueue.length || state.fromUserQueue || state.index < state.queue.length - 1) return;
+  if (jamActive() || remoteActive() || ['radio', 'audius', 'jamendo'].includes(t.source) || radioPrefetch?.key === keyOf(t)) return;
+  radioPrefetch = { key: keyOf(t), p: similarTo(t, { n: 6, exclude: [...state.queue.slice(-60), ...state.history] }) };
+  radioPrefetch.p.catch(() => {});
+}
+on('track', () => setTimeout(prefetchRadio, 3000));
+
+// Saat antrian habis: lanjutkan dengan lagu yang setema dengan lagu terakhir. Diisi sedikit-sedikit (6 lagu)
+// supaya setiap kelompok berikutnya mengacu ke lagu yang baru saja diputar.
 async function radio() {
   const seed = state.current;
   if (!seed) return;
   const token = playToken;
   try {
-    const { pool, top } = await similarPool(seed);
-    const have = new Set(state.queue.map(keyOf));
-    const fresh = [
-      ...shuffled(pool.filter((t) => !have.has(keyOf(t)))).slice(0, 6),
-      ...shuffled(top.filter((t) => !have.has(keyOf(t)))).slice(0, 4),
-    ];
+    const other = await otherSourcePool(seed);
+    let fresh;
+    if (other) {
+      const have = new Set(state.queue.map(keyOf));
+      fresh = shuffled(other.filter((t) => !have.has(keyOf(t)))).slice(0, 10);
+    } else {
+      const pre = radioPrefetch?.key === keyOf(seed) ? radioPrefetch.p : null;
+      radioPrefetch = null;
+      const have = new Set(state.queue.map(keyOf));
+      fresh = ((pre && await pre.catch(() => null)) || await similarTo(seed, { n: 6, exclude: [...state.queue.slice(-60), ...state.history] }))
+        .filter((t) => !have.has(keyOf(t)));
+    }
     if (token !== playToken) return;
     if (!fresh.length) return setPlaying(false);
-    state.queue.push(...shuffled(fresh));
+    state.queue.push(...fresh);
+    saveQueueState();
     toast('Antrian habis — memutar lagu serupa');
     playIndex(state.index + 1);
   } catch {
@@ -479,13 +495,12 @@ async function radio() {
 
 async function startRadio(t) {
   toast(`Menyiapkan radio "${t.title}"…`);
-  const { pool, top } = await similarPool(t);
+  const other = await otherSourcePool(t);
   const k = keyOf(t);
-  const tracks = [t, ...shuffled([
-    ...shuffled(pool.filter((x) => keyOf(x) !== k)).slice(0, 20),
-    ...shuffled(top.filter((x) => keyOf(x) !== k)).slice(0, 10),
-  ])];
-  playContext(tracks, 0, { type: 'radio', id: k, name: `Radio ${t.title}` });
+  const rest = other
+    ? shuffled(other.filter((x) => keyOf(x) !== k)).slice(0, 30)
+    : await similarTo(t, { n: 30, exclude: state.history }).catch(() => []);
+  playContext([t, ...rest], 0, { type: 'radio', id: k, name: `Radio ${t.title}` });
 }
 
 /* ---------- Posisi, volume ---------- */

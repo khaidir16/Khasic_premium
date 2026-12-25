@@ -415,7 +415,7 @@ window.I18N_EN = {
   "Lagu K-Pop yang sedang naik daun": "K-Pop songs on the rise",
   "Lagu artis ini tidak ditemukan.": "No songs by this artist were found.",
   "Lagu baru untukmu": "New songs for you",
-  "Lagu dari {}, kolaboratornya, dan artis serupa. Diperbarui setiap hari.": "Songs from {}, their collaborators, and similar artists. Updated daily.",
+  "Lagu dari {} dan artis serupa yang setema. Diperbarui setiap hari.": "Songs from {} and similar artists with the same vibe. Updated daily.",
   "Lagu dihapus dari playlist": "Song removed from playlist",
   "Lagu dihitung setelah didengarkan minimal 30 detik. Lencana tertinggimu tampil di profil publik saat kamu masuk.": "Songs count after you listen for at least 30 seconds. Your highest badge shows on your public profile when you're logged in.",
   "Lagu dihitung setelah didengarkan minimal 30 detik. Putar beberapa lagu dulu ya!": "Songs count after you listen for at least 30 seconds. Play a few songs first!",

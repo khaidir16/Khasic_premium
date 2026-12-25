@@ -54,28 +54,22 @@ function brandCover({ art, kicker, title, color }) {
 
 /* ---------- Radio artis ---------- */
 
-// Lagu artis + kolaborator + lagu populer di genre yang sama, bergantian (±40 lagu, tetap sama sepanjang hari)
+// Lagu artis diselingi lagu setema dari artis serupa (1 : 2), ±40 lagu, tetap sama sepanjang hari
 function artistRadioTracks(id) {
   return cached(`aradio|${id}|${todayKey()}`, async () => {
-    const rows = await itunes('lookup', { id, entity: 'album', limit: '25' }).then((d) => d.results).catch(() => []);
-    const artist = rows.find((r) => r.wrapperType === 'artist');
-    const collabIds = [...new Set(rows.filter((r) => r.wrapperType === 'collection' && String(r.artistId) !== String(id))
-      .map((r) => String(r.artistId)))].slice(0, 8);
-    const [own, collabRows, genreChart] = await Promise.all([
-      artistSongs(id).catch(() => []),
-      collabIds.length ? lookupMany(collabIds, { entity: 'song', limit: '6' }).catch(() => []) : [],
-      artist?.primaryGenreId ? chart('id', String(artist.primaryGenreId)).catch(() => []) : [],
-    ]);
+    const own = await artistSongs(id).catch(() => []);
+    const name = own[0]?.artist || (await artistInfo(id).catch(() => null))?.name || 'Artis';
     const seed = `${todayKey()}|${id}`;
-    const a = shuffled(own, seed).slice(0, 16);
-    const c = shuffled(dedupe(collabRows.filter((r) => r.wrapperType === 'track' && r.kind === 'song').map(fromItunes)), `${seed}c`).slice(0, 14);
-    const g = shuffled(genreChart.filter((t) => String(t.artistId) !== String(id)), `${seed}g`).slice(0, 10);
+    const a = shuffled(own, seed).slice(0, 14);
+    const have = new Set(a.map(keyOf));
+    const sim = (await themedPicks({ artists: [{ name, id: String(id), w: 1 }], genres: new Map(), n: 28, seed, ownShare: 0 })
+      .catch(() => [])).filter((t) => !have.has(keyOf(t)));
     const out = [];
-    const seen = new Set();
-    for (let i = 0; out.length < 40 && (a[i] || c[i] || g[i]); i++) {
-      for (const t of [a[i], c[i], g[i]]) if (t && !seen.has(keyOf(t))) { seen.add(keyOf(t)); out.push(t); }
+    for (let i = 0, j = 0; out.length < 42 && (i < a.length || j < sim.length);) {
+      if (i < a.length) out.push(a[i++]);
+      for (let k = 0; k < 2 && j < sim.length; k++) out.push(sim[j++]);
     }
-    return { name: artist?.artistName || own[0]?.artist || 'Artis', tracks: out, art: own[0]?.artwork || '' };
+    return { name, tracks: out, art: own[0]?.artwork || '' };
   }, 6 * 3600e3);
 }
 
@@ -96,7 +90,7 @@ function pageArtistRadio(page, id) {
     setPageColor(page, colorFor(r.name));
     head.replaceWith(pageHeader({
       cover: radioArtistCover({ name: r.name, artwork: r.art }), kind: 'Radio', title: `${r.name} Radio`,
-      desc: `Lagu dari ${r.name}, kolaboratornya, dan artis serupa. Diperbarui setiap hari.`,
+      desc: `Lagu dari ${r.name} dan artis serupa yang setema. Diperbarui setiap hari.`,
       meta: [`${r.tracks.length} lagu`],
     }));
     page.append(content(

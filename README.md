@@ -98,9 +98,18 @@ atau pola dengan `{}` untuk bagian yang berubah). Judul lagu, nama artis, dan li
 mengikuti format bahasa yang dipilih. **Teks baru di kode harus ditambahkan ke `js/i18n-en.js`**, kalau tidak teks itu tetap
 berbahasa Indonesia di mode English.
 
-**Lagu yang disarankan** (di bawah playlist milik sendiri): lagu lain dari artis-artis di playlist (lagu dari YouTube
-dicocokkan ke artis katalog lewat namanya) diselingi lagu populer dari genre yang sama (chart iTunes Indonesia per genre,
-mis. Dangdut, Reggae, Indie Pop). Tombol "Tambah" sekali ketuk, "↻ Muat ulang" untuk saran lain. Mesinnya ada di `js/suggest.js`.
+**Rekomendasi setema** (`js/suggest.js`; dipakai putar otomatis, Radio lagu, Radio artis, Acak Pintar, dan "Lagu yang
+disarankan"): lagu berikutnya harus mirip dengan lagu sebelumnya, populer atau tidak. Kandidat artis = artis yang sama +
+artis serupa dari Deezer (daftar artis serupa + radio artis, lewat JSONP tanpa key; disimpan 14 hari). Setiap lagu dinilai
+dari kecocokan genre per lagu (persis > satu keluarga > berdekatan; genre jauh dibuang), kedekatan artis, dan profil genre
+artisnya; popularitas tidak dihitung. Genre sasaran = genre lagu + genre dominan artisnya. Bila artis punya porsi besar di
+genre khusus (mis. Dangdut, Reggae, Metal, K-Pop), artis dari chart genre itu ikut jadi kandidat. Variasi: maks. 2 lagu per
+artis serupa dan artis yang sama tidak berurutan. Chart hanya cadangan, dan hanya chart genre yang sama. Putar otomatis
+menyiapkan 6 lagu berikutnya saat lagu terakhir di antrian mulai diputar, jadi tidak ada jeda.
+
+**Lagu yang disarankan** (di bawah playlist milik sendiri): memakai rekomendasi setema dengan acuan artis-artis di
+playlist (lagu dari YouTube dicocokkan ke artis katalog lewat namanya). Tombol "Tambah" sekali ketuk, "↻ Muat ulang" untuk
+saran lain.
 
 **Acak Pintar**: tombol acak berganti Acak → Acak Pintar (✦) → mati. Acak Pintar menyisipkan kira-kira satu lagu serupa
 setiap tiga lagu; lagu sisipan ditandai "✨ Saran" di Antrian dan "✨ Acak Pintar" di layar Sedang Diputar, dan dibuang lagi
