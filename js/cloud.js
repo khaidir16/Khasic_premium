@@ -49,6 +49,8 @@ function initCloud() {
     firebase.initializeApp(cfg);
     cloud.auth = firebase.auth();
     cloud.db = firebase.firestore();
+    // Kolom bernilai undefined dibuang (bukan menggagalkan seluruh penulisan)
+    cloud.db.settings({ ignoreUndefinedProperties: true, merge: true });
     if (emulatorHost) { // hanya untuk pengujian lokal (Firebase Emulator Suite)
       cloud.auth.useEmulator(`http://${emulatorHost}:9099`);
       cloud.db.useEmulator(emulatorHost, 8080);
@@ -185,6 +187,7 @@ async function onUserChanged(user) {
   cloud.isSuper = false;
   cloud.authResolved = true;
   if (user) {
+    store.set('syncUid', user.uid);
     await checkAdmin();
     saveProfile(user);
     ensurePublicProfile(user);
@@ -214,7 +217,55 @@ async function onUserChanged(user) {
 
 const userDoc = (name) => cloud.db.collection('users').doc(cloud.user.uid).collection('lib').doc(name);
 
-function mergeLists(name, local, remote) {
+/* Penanda hapus (tombstone): item yang dihapus di satu perangkat tidak boleh muncul lagi saat perangkat lain
+   yang datanya masih lama disinkronkan. Disimpan per akun & ikut tersimpan di dokumen Firestore (field `removed`). */
+const TOMB_MAX_AGE = 180 * 864e5;
+const TOMB_MAX = 1000;
+const itemTime = (name, x) => (name === 'playlists' ? x.updated || x.created : x.addedAt) || 0;
+// Akun terakhir yang login: penghapusan sebelum sesi login pulih (beberapa detik pertama) tetap tercatat
+const tombUid = () => cloud.user?.uid || store.get('syncUid', '');
+const libIds = (name) => new Set((state[SYNC_DOCS[name].field] || []).map(SYNC_DOCS[name].id));
+
+function loadTombs() {
+  const u = tombUid();
+  if (!u) return {};
+  if (cloud.tombs?.uid !== u) cloud.tombs = { uid: u, data: store.get(`syncRemoved:${u}`, {}) };
+  return cloud.tombs.data;
+}
+
+function tombsOf(name) {
+  const all = loadTombs();
+  all[name] = all[name] || {};
+  return all[name];
+}
+
+function addTombs(name, removed) {
+  const t = tombsOf(name);
+  let changed = false;
+  for (const [k, at] of Object.entries(removed || {})) {
+    if (typeof at === 'number' && at > (t[k] || 0)) { t[k] = at; changed = true; }
+  }
+  const now = Date.now();
+  const keep = Object.entries(t).filter(([, at]) => now - at < TOMB_MAX_AGE).sort((a, b) => b[1] - a[1]).slice(0, TOMB_MAX);
+  if (keep.length !== Object.keys(t).length) { loadTombs()[name] = Object.fromEntries(keep); changed = true; }
+  if (changed && tombUid()) store.set(`syncRemoved:${tombUid()}`, loadTombs());
+}
+
+// Dipanggil setiap koleksi berubah: item yang hilang sejak terakhir dilihat dicatat sebagai dihapus
+function trackRemovals() {
+  const prev = cloud.known || {};
+  cloud.known = {};
+  for (const name of Object.keys(SYNC_DOCS)) {
+    const now = libIds(name);
+    cloud.known[name] = now;
+    if (!tombUid() || !prev[name]) continue;
+    const gone = {};
+    for (const k of prev[name]) if (!now.has(k)) gone[k] = Date.now();
+    if (Object.keys(gone).length) addTombs(name, gone);
+  }
+}
+
+function mergeLists(name, local, remote, removed = tombsOf(name)) {
   const { id } = SYNC_DOCS[name];
   const map = new Map();
   for (const x of [...remote, ...local]) {
@@ -223,7 +274,8 @@ function mergeLists(name, local, remote) {
     // Playlist: ambil versi yang paling baru diubah; lainnya: gabungkan saja
     if (!prev || (name === 'playlists' && (x.updated || 0) > (prev.updated || 0))) map.set(k, x);
   }
-  const out = [...map.values()];
+  // Buang item yang dihapus setelah terakhir ditambahkan/diubah (menambah lagi setelah dihapus tetap berlaku)
+  const out = [...map.values()].filter((x) => !(removed[id(x)] >= itemTime(name, x)));
   return name === 'playlists'
     ? out.sort((a, b) => (b.updated || 0) - (a.updated || 0))
     : out.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
@@ -233,14 +285,19 @@ function setLocal(name, items) {
   const { field, storeKey } = SYNC_DOCS[name];
   state[field] = items;
   store.set(storeKey, items);
+  if (cloud.known) cloud.known[name] = libIds(name);
 }
 
 async function syncOnLogin() {
-  const snaps = await Promise.all(Object.keys(SYNC_DOCS).map((name) => userDoc(name).get()));
-  Object.keys(SYNC_DOCS).forEach((name, i) => {
-    const remote = snaps[i].exists ? snaps[i].data().items || [] : [];
-    setLocal(name, mergeLists(name, state[SYNC_DOCS[name].field], remote));
+  cloud.known = null;
+  const names = Object.keys(SYNC_DOCS);
+  const snaps = await Promise.all(names.map((name) => userDoc(name).get()));
+  names.forEach((name, i) => {
+    const d = snaps[i].exists ? snaps[i].data() : {};
+    addTombs(name, d.removed);
+    setLocal(name, mergeLists(name, state[SYNC_DOCS[name].field], d.items || []));
   });
+  trackRemovals();
   emit('library');
   await pushLibrary(true);
 }
@@ -249,30 +306,54 @@ function applyRemote(name, snap) {
   if (!snap.exists || snap.metadata.hasPendingWrites) return;
   const d = snap.data();
   if (d.device === cloud.device) return;
+  addTombs(name, d.removed);
   const items = d.items || [];
   const json = JSON.stringify(items);
   if (json === cloud.lastPushed[name]) return;
   cloud.lastPushed[name] = json;
-  setLocal(name, items);
+  // Gabungkan (bukan timpa) agar perubahan di perangkat ini yang belum terkirim tidak hilang
+  const merged = mergeLists(name, state[SYNC_DOCS[name].field], items);
+  setLocal(name, merged);
+  if (JSON.stringify(merged) !== json) schedulePush();
   emit('library');
 }
 
+const pushing = {};
+
+// Tiap jenis koleksi disimpan terpisah: satu dokumen yang gagal tidak menggagalkan yang lain, dan dicoba lagi nanti.
 async function pushLibrary(force = false) {
   if (!cloud.user) return;
-  const batch = cloud.db.batch();
-  let n = 0;
-  for (const [name, { field }] of Object.entries(SYNC_DOCS)) {
-    const items = state[field];
-    const json = JSON.stringify(items);
-    if (!force && json === cloud.lastPushed[name]) continue;
+  const uidNow = cloud.user.uid;
+  let failed = 0;
+  await Promise.all(Object.entries(SYNC_DOCS).map(async ([name, { field }]) => {
+    const json = JSON.stringify(state[field] || []);
+    if (!force && json === cloud.lastPushed[name]) return;
+    if (pushing[name] === json) return;
+    pushing[name] = json;
+    const prevPushed = cloud.lastPushed[name];
     cloud.lastPushed[name] = json;
-    batch.set(userDoc(name), { items, updated: Date.now(), device: cloud.device });
-    n++;
+    const removed = { ...tombsOf(name) };
+    try {
+      // JSON.parse(JSON.stringify()) membuang nilai undefined yang ditolak Firestore
+      await userDoc(name).set({ items: JSON.parse(json), removed, updated: Date.now(), device: cloud.device });
+    } catch (err) {
+      console.warn('sync', name, err);
+      if (cloud.user?.uid === uidNow && cloud.lastPushed[name] === json) cloud.lastPushed[name] = prevPushed;
+      failed++;
+    } finally {
+      if (pushing[name] === json) delete pushing[name];
+    }
+  }));
+  if (failed) {
+    clearTimeout(cloud.retryTimer);
+    cloud.retryTimer = setTimeout(() => pushLibrary().catch(() => {}), 30e3);
+    if (!cloud.warnedSync) { cloud.warnedSync = true; toast('Sebagian koleksi gagal disinkronkan, akan dicoba lagi otomatis.'); }
   }
-  if (n) await batch.commit();
 }
 
 const schedulePush = debounce(() => pushLibrary().catch((err) => console.warn('sync', err)), 1500);
+on('library', trackRemovals);
+trackRemovals();
 
 /* ---------- Cache bersama: lagu katalog -> ID video YouTube ---------- */
 
