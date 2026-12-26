@@ -397,6 +397,9 @@ function openSettings() {
   $('#key-youtube').value = admin ? state.keys.youtube : '';
   $('#key-jamendo').value = admin ? state.keys.jamendo : '';
   $('#opt-background').checked = state.backgroundAudio;
+  $('#opt-screen').disabled = !navigator.wakeLock?.request;
+  $('#opt-screen').checked = !$('#opt-screen').disabled && state.keepScreenOn;
+  updateScreenNote();
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
@@ -460,7 +463,13 @@ function init() {
     }
     state.backgroundAudio = $('#opt-background').checked;
     store.set('backgroundAudio', state.backgroundAudio);
+    if (!$('#opt-screen').disabled) {
+      state.keepScreenOn = $('#opt-screen').checked;
+      store.set('keepScreenOn', state.keepScreenOn);
+    }
+    syncScreenLock();
     updateBackgroundPlayback();
+    if (npOpen) updateSpotifyLink();
     state.autoplay = $('#opt-autoplay').checked;
     setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
     setFade(Number($('input[name=opt-fade]:checked')?.value ?? state.fadeSec));
@@ -537,8 +546,10 @@ function init() {
   });
   // Saat aplikasi ditutup/ditinggal: simpan & kirim riwayat (lama didengar lagu terakhir)
   const flushAll = () => { flushPlays(); schedulePushHistory.cancel(); pushHistory().catch(() => {}); };
-  addEventListener('pagehide', flushAll);
+  addEventListener('pagehide', () => { releaseScreenLock(); flushAll(); });
+  addEventListener('pageshow', syncScreenLock);
   document.addEventListener('visibilitychange', () => {
+    syncScreenLock();
     updateBackgroundPlayback();
     if (document.hidden) flushAll();
   });
@@ -554,7 +565,10 @@ function init() {
     if (['queue', 'history'].includes(routeName())) renderRoute({ keepScroll: true });
     if (routeName() === 'lyrics') setPageColor($('#page'), dominantColor(state.current?.artwork));
   });
-  on('playstate', () => publishNowPlaying());
+  on('playstate', () => {
+    syncScreenLock();
+    publishNowPlaying();
+  });
   let jamSig = '';
   on('jam', () => {
     const d = jam.data || {};
@@ -568,6 +582,7 @@ function init() {
   });
   on('playback', () => {
     updateNowPlaying();
+    if (npOpen) updateSpotifyLink();
     positionYouTube();
     refreshLyricViews();
   });

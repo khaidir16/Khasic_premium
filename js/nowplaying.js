@@ -71,6 +71,11 @@ function updateSpotifyLink() {
   const target = spotifyTarget(state.current);
   $('#np-spotify').hidden = !target;
   if (!target) return;
+  const automatic = state.backgroundAudio && state.playback?.kind === 'audio' && !remoteActive();
+  $('#spotify-open b').textContent = automatic ? 'Dengarkan di Spotify' : 'Putar di latar belakang';
+  $('#spotify-note').textContent = automatic
+    ? 'Audio ini bisa tetap diputar saat layar terkunci tanpa membuka Spotify.'
+    : 'Tekan Putar di Spotify sebelum mengunci layar. Posisi dan antrean tidak ikut pindah.';
   $('#spotify-open').href = target.href;
   $('#spotify-target').textContent = target.label;
   $('#spotify-edit').textContent = target.id ? 'Ubah tautan' : 'Tautkan lagu';

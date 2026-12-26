@@ -170,7 +170,7 @@
           <span><span id="spotify-target"></span> ↗</span>
         </a>
         <div class="spotify-details">
-          <small id="spotify-note" class="muted">Tekan Putar di Spotify. Posisi dan antrean tidak ikut pindah.</small>
+          <small id="spotify-note" class="muted"></small>
           <button id="spotify-edit" type="button" class="link-btn"></button>
         </div>
       </div>
@@ -265,7 +265,12 @@
         <input id="opt-background" type="checkbox" aria-describedby="background-note">
         Putar audio di latar belakang
       </label>
-      <small id="background-note">Radio, Audius, Jamendo, dan cuplikan lagu bisa tetap diputar saat layar terkunci jika perangkat mendukungnya. Video YouTube akan dijeda.</small>
+      <small id="background-note">Radio, Audius, Jamendo, dan cuplikan lagu tetap diputar saat layar terkunci jika perangkat mendukungnya. Video YouTube dijeda.</small>
+      <label class="check">
+        <input id="opt-screen" type="checkbox" aria-describedby="screen-note">
+        Biarkan layar menyala saat musik diputar
+      </label>
+      <small id="screen-note"></small>
       <label class="check">
         <input id="opt-autoplay" type="checkbox">
         Putar otomatis lagu serupa saat antrian habis

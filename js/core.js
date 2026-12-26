@@ -66,6 +66,7 @@ const state = {
   muted: false,
   autoplay: store.get('autoplay', true),
   backgroundAudio: store.get('backgroundAudio', true),
+  keepScreenOn: store.get('keepScreenOn', true),
   videoSize: store.get('videoSize', 'small') === 'large' ? 'large' : 'small',
   theme: ['dark', 'light', 'auto'].includes(store.get('theme', 'dark')) ? store.get('theme', 'dark') : 'dark',
   accent: /^#[0-9a-f]{6}$/i.test(store.get('accent', '')) ? store.get('accent', '') : '', // '' = warna aplikasi

@@ -91,6 +91,7 @@ let ytLastPos = 0;
 function onYouTubeError(e) {
   const pb = state.playback;
   if (pb?.kind !== 'yt') return;
+  if (state.isPlaying) setPlaying(false);
   // Gangguan sementara (mis. koneksi putus): muat ulang video yang sama dari posisi terakhir
   if (!YT_UNPLAYABLE.has(e.data) && ytRetries < 2) {
     ytRetries++;
@@ -116,6 +117,58 @@ function onYouTubeError(e) {
   toast(`Video tidak bisa diputar di sini (kode ${e.data}). Lanjut…`);
   const token = playToken;
   setTimeout(() => token === playToken && playbackAllowed() && next(true), 1200);
+}
+
+let screenLock = null;
+let screenLockBlocked = false;
+
+function updateScreenNote() {
+  const note = $('#screen-note');
+  if (!navigator.wakeLock?.request) note.textContent = 'Tidak didukung browser ini';
+  else if (screenLockBlocked) note.textContent = 'Perangkat tidak mengizinkan layar tetap menyala. Periksa mode hemat daya.';
+  else if (screenLock?.sentinel) note.textContent = 'Layar tetap menyala. Kamu bisa menguncinya sendiri.';
+  else note.textContent = 'Berlaku saat MusikKu terlihat. Kamu tetap bisa mengunci layar sendiri.';
+}
+
+function releaseScreenLock() {
+  if (!screenLock && !screenLockBlocked) return;
+  const lock = screenLock?.sentinel;
+  screenLock = null;
+  screenLockBlocked = false;
+  if (lock && !lock.released) lock.release().catch(err => console.warn('Screen Wake Lock', err));
+  updateScreenNote();
+}
+
+async function syncScreenLock() {
+  if (!state.keepScreenOn || !state.isPlaying || !state.playback || remoteActive() || document.visibilityState !== 'visible') {
+    return releaseScreenLock();
+  }
+  if (!navigator.wakeLock?.request || screenLock) return;
+  const request = { sentinel: null };
+  screenLock = request;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    // Pengguna mungkin sudah menjeda lagu atau berpindah tab sebelum izin diterima.
+    if (screenLock !== request) {
+      await lock.release();
+      return;
+    }
+    request.sentinel = lock;
+    screenLockBlocked = false;
+    lock.addEventListener('release', () => {
+      if (screenLock !== request) return;
+      screenLock = null;
+      screenLockBlocked = !document.hidden;
+      updateScreenNote();
+    }, { once: true });
+    updateScreenNote();
+  } catch (err) {
+    console.warn('Screen Wake Lock', err);
+    if (screenLock !== request) return;
+    screenLock = null;
+    screenLockBlocked = true;
+    updateScreenNote();
+  }
 }
 
 function setPlaybackSession(playing) {
@@ -166,6 +219,7 @@ audio.addEventListener('ended', () => {
 });
 audio.addEventListener('error', () => {
   if (state.playback?.kind !== 'audio' || !audio.getAttribute('src')) return;
+  if (state.isPlaying) setPlaying(false);
   setPlaybackSession(false);
   toast('Lagu gagal dimuat. Lanjut ke berikutnya…');
   const token = playToken;
@@ -220,6 +274,7 @@ function positionYouTube() {
 }
 
 function stopAll({ keepAudio = false } = {}) {
+  releaseScreenLock();
   playToken++;
   state.resolving = false;
   pendingYT = null;

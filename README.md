@@ -34,13 +34,20 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
   ganti lewat tombol di atas video atau di Pengaturan
 - **Lirik berjalan** (tersinkron, baris aktif menyala, klik baris = lompat) dari LRCLIB
 - Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa
+- **Layar tetap menyala** saat MusikKu terlihat dan musik diputar di perangkat ini. Opsi *Pengaturan →
+  Biarkan layar menyala saat musik diputar* aktif secara default. Saat kamu menjeda musik, berpindah tab,
+  atau memindahkan pemutaran ke perangkat lain, waktu mati layar kembali mengikuti pengaturan perangkat.
+  Kamu tetap bisa mengunci layar sendiri. Peramban yang tidak mendukung Screen Wake Lock atau perangkat
+  dalam mode hemat daya mungkin tidak bisa menjaga layar tetap menyala.
 - **Pemutaran di latar belakang** aktif secara default untuk Radio, Audius, Jamendo, dan cuplikan lagu.
   Putar audio sebelum berpindah aplikasi atau mengunci layar. Biarkan tab atau aplikasi tetap terbuka.
   Dukungan pemutaran dan kontrol layar kunci bergantung pada perangkat dan peramban. Untuk menjeda audio saat
   meninggalkan aplikasi, nonaktifkan *Pengaturan → Putar audio di latar belakang* di perangkat itu.
 - **Spotify**: pilih *Sedang Diputar → Putar di latar belakang* atau *⋯ → Cari di Spotify* pada lagu.
+  Jika audio sudah bisa diputar di latar belakang, tombolnya bertuliskan *Dengarkan di Spotify*.
   MusikKu menjeda pemutar lokal dan membuka pencarian judul dan artis di aplikasi Spotify atau pemutar webnya.
-  Pilih lagu dan tekan *Putar* di Spotify. Posisi dan antrean MusikKu tidak ikut pindah.
+  Pilih lagu dan tekan *Putar* di Spotify sebelum mengunci layar. Mengunci layar tidak otomatis membuka
+  Spotify. Posisi dan antrean MusikKu tidak ikut pindah.
   Agar lain kali langsung membuka lagu yang sama, salin tautan lagu dari menu *Bagikan* di Spotify, lalu pilih
   *Tautkan lagu* di MusikKu. Perangkat hanya menyimpan ID lagu Spotify. Pilih *Ubah tautan* untuk mengganti
   atau menghapusnya. Fitur ini tidak berlaku untuk siaran radio.
