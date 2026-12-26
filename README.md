@@ -33,7 +33,14 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
   video selalu memenuhi tempat sampul;
   ganti lewat tombol di atas video atau di Pengaturan
 - **Lirik berjalan** (tersinkron, baris aktif menyala, klik baris = lompat) dari LRCLIB
-- Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa, kontrol media lockscreen
+- Acak, ulangi semua/satu, seek, volume/bisukan, **timer tidur**, **bagikan**, putar otomatis lagu serupa
+- **Pemutaran di latar belakang** aktif secara default untuk Radio, Audius, Jamendo, dan cuplikan lagu.
+  Putar audio sebelum berpindah aplikasi atau mengunci layar. Biarkan tab atau aplikasi tetap terbuka.
+  Dukungan pemutaran dan kontrol layar kunci bergantung pada perangkat dan peramban. Untuk menjeda audio saat
+  meninggalkan aplikasi, nonaktifkan *Pengaturan → Putar audio di latar belakang* di perangkat itu.
+- **YouTube** dijeda saat MusikKu tidak terlihat. Jika antrean mencapai video YouTube, kembali ke MusikKu dan
+  tekan *Putar*. Pilihan *Sedang Diputar → Buka di YouTube Music* membuka video di layanan resmi.
+  Pemutaran di latar belakang di sana mengikuti ketentuan akun YouTube Music.
 - Tombol **Kembali/Maju** (router berbasis URL; tombol back Android ikut berfungsi)
 
 **HP**: navigasi bawah (Beranda/Cari/Koleksi), mini-player, menu sebagai *bottom sheet*.

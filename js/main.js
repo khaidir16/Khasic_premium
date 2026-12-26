@@ -396,6 +396,7 @@ function openSettings() {
   $('#opt-keys').hidden = !admin;
   $('#key-youtube').value = admin ? state.keys.youtube : '';
   $('#key-jamendo').value = admin ? state.keys.jamendo : '';
+  $('#opt-background').checked = state.backgroundAudio;
   $('#opt-autoplay').checked = state.autoplay;
   $('#opt-activity').checked = state.shareActivity;
   for (const r of $$('input[name=opt-video]')) r.checked = r.value === state.videoSize;
@@ -457,6 +458,9 @@ function init() {
       store.set('ytKey', state.keys.youtube);
       store.set('jamendoId', state.keys.jamendo);
     }
+    state.backgroundAudio = $('#opt-background').checked;
+    store.set('backgroundAudio', state.backgroundAudio);
+    updateBackgroundPlayback();
     state.autoplay = $('#opt-autoplay').checked;
     setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
     setFade(Number($('input[name=opt-fade]:checked')?.value ?? state.fadeSec));
@@ -513,12 +517,14 @@ function init() {
     }
   });
 
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => !state.isPlaying && togglePlay());
-    navigator.mediaSession.setActionHandler('pause', () => state.isPlaying && togglePlay());
-    navigator.mediaSession.setActionHandler('previoustrack', prev);
-    navigator.mediaSession.setActionHandler('nexttrack', () => next(false));
-  }
+  setupMediaSession();
+  $('#np-youtube').addEventListener('click', (e) => {
+    if (!isYouTube()) return e.preventDefault();
+    const url = new URL(e.currentTarget.href);
+    url.searchParams.set('t', `${Math.floor(getTime())}s`);
+    e.currentTarget.href = url.href;
+    pausePlayback();
+  });
 
   addEventListener('resize', positionYouTube);
   $('.main').addEventListener('scroll', (e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 40), { passive: true });
@@ -530,7 +536,10 @@ function init() {
   // Saat aplikasi ditutup/ditinggal: simpan & kirim riwayat (lama didengar lagu terakhir)
   const flushAll = () => { flushPlays(); schedulePushHistory.cancel(); pushHistory().catch(() => {}); };
   addEventListener('pagehide', flushAll);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
+  document.addEventListener('visibilitychange', () => {
+    updateBackgroundPlayback();
+    if (document.hidden) flushAll();
+  });
 
   on('track', () => {
     publishNowPlaying();

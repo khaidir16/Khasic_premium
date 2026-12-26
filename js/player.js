@@ -1,8 +1,7 @@
 'use strict';
 /* Mesin pemutar: audio HTML5 + YouTube IFrame, antrian ala Spotify, timer tidur */
 
-const audio = new Audio();
-audio.preload = 'metadata';
+const audio = $('#audio-player');
 let ytPlayer = null;
 let ytReady = false;
 let pendingYT = null;
@@ -22,8 +21,7 @@ window.onYouTubeIframeAPIReady = () => {
         if (pendingYT) {
           const { id, autoplay } = pendingYT;
           pendingYT = null;
-          if (autoplay) ytPlayer.loadVideoById(id);
-          else ytPlayer.cueVideoById(id);
+          loadYouTubeVideo(id, autoplay);
         }
       },
       onStateChange: onYouTubeState,
@@ -42,6 +40,17 @@ function loadYouTubeApi() {
 }
 
 const isYouTube = () => state.playback?.kind === 'yt';
+const playbackAllowed = () => !document.hidden || (state.backgroundAudio && state.playback?.kind === 'audio');
+
+function loadYouTubeVideo(id, autoplay = true, start = 0) {
+  $('#np-youtube').href = `https://music.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  if (!ytReady) {
+    pendingYT = { id, autoplay: autoplay && !document.hidden };
+    loadYouTubeApi();
+  } else if (!autoplay || document.hidden) ytPlayer.cueVideoById(id, start);
+  else if (start) ytPlayer.loadVideoById({ videoId: id, startSeconds: start });
+  else ytPlayer.loadVideoById(id);
+}
 
 function onYouTubeState(e) {
   if (!isYouTube()) {
@@ -51,6 +60,7 @@ function onYouTubeState(e) {
   }
   const S = YT.PlayerState;
   if (e.data === S.PLAYING) {
+    if (document.hidden) return ytPlayer.pauseVideo();
     if (ytSeekOnPlay) {
       const sec = ytSeekOnPlay;
       ytSeekOnPlay = 0;
@@ -84,7 +94,7 @@ function onYouTubeError(e) {
   // Gangguan sementara (mis. koneksi putus): muat ulang video yang sama dari posisi terakhir
   if (!YT_UNPLAYABLE.has(e.data) && ytRetries < 2) {
     ytRetries++;
-    ytPlayer.loadVideoById({ videoId: pb.ids[pb.i], startSeconds: Math.max(0, ytLastPos - 1) });
+    loadYouTubeVideo(pb.ids[pb.i], true, Math.max(0, ytLastPos - 1));
     return;
   }
   ytRetries = 0;
@@ -92,7 +102,7 @@ function onYouTubeError(e) {
   // 101/150 = pemilik video melarang diputar di luar YouTube -> coba kandidat lain
   if (pb.i < pb.ids.length - 1) {
     pb.i++;
-    ytPlayer.loadVideoById(pb.ids[pb.i]);
+    loadYouTubeVideo(pb.ids[pb.i]);
     return;
   }
   const t = state.current;
@@ -100,26 +110,71 @@ function onYouTubeError(e) {
     toast(`Video tidak bisa diputar di sini (kode ${e.data}), memutar preview 30 detik.`);
     state.playback = { kind: 'audio', src: t.preview, preview: true };
     emit('playback');
-    startPlayback(true);
+    startPlayback(!document.hidden);
     return;
   }
   toast(`Video tidak bisa diputar di sini (kode ${e.data}). Lanjut…`);
   const token = playToken;
-  setTimeout(() => token === playToken && next(true), 1200);
+  setTimeout(() => token === playToken && playbackAllowed() && next(true), 1200);
 }
 
-audio.addEventListener('play', () => setPlaying(true));
-audio.addEventListener('pause', () => setPlaying(false));
-audio.addEventListener('ended', onEnded);
+function setPlaybackSession(playing) {
+  const session = navigator.audioSession;
+  if (!session) return;
+  const type = playing && state.backgroundAudio ? 'playback' : 'auto';
+  if (session.type === type) return;
+  try {
+    session.type = type;
+  } catch (err) {
+    console.warn('AudioSession', err);
+  }
+}
+
+function updateBackgroundPlayback() {
+  if (remoteActive()) return;
+  if (!playbackAllowed()) pausePlayback();
+  setPlaybackSession(state.playback?.kind === 'audio' && !audio.paused);
+  updateMediaPosition();
+}
+
+function playAudio() {
+  if (!playbackAllowed()) return;
+  setPlaybackSession(true);
+  const token = playToken;
+  audio.play().catch((err) => {
+    if (token !== playToken || err.name === 'AbortError') return;
+    setPlaybackSession(false);
+    setPlaying(false);
+    toast(`Gagal memutar: ${err.message}`);
+  });
+}
+
+audio.addEventListener('play', () => {
+  if (state.playback?.kind !== 'audio' || audio.paused) return;
+  if (!playbackAllowed()) return audio.pause();
+  setPlaying(true);
+});
+audio.addEventListener('pause', () => {
+  if (state.playback?.kind !== 'audio' || !audio.paused) return;
+  if (!audio.ended) setPlaybackSession(false);
+  setPlaying(false);
+});
+audio.addEventListener('ended', () => {
+  if (state.playback?.kind !== 'audio' || !audio.ended) return;
+  onEnded();
+  if (audio.paused) setPlaybackSession(false);
+});
 audio.addEventListener('error', () => {
-  if (!audio.getAttribute('src')) return;
+  if (state.playback?.kind !== 'audio' || !audio.getAttribute('src')) return;
+  setPlaybackSession(false);
   toast('Lagu gagal dimuat. Lanjut ke berikutnya…');
   const token = playToken;
-  setTimeout(() => token === playToken && next(true), 1200);
+  setTimeout(() => token === playToken && playbackAllowed() && next(true), 1200);
 });
 
 function showYouTube(show) {
   $('#yt-wrap').classList.toggle('hidden', !show);
+  $('#np-youtube').hidden = !show;
   document.body.classList.toggle('yt-on', show);
   positionYouTube();
 }
@@ -164,21 +219,31 @@ function positionYouTube() {
   wrap.classList.toggle('in-karaoke', karaokeOpen && isYouTube());
 }
 
-function stopAll() {
-  if (audio.getAttribute('src')) {
+function stopAll({ keepAudio = false } = {}) {
+  playToken++;
+  state.resolving = false;
+  pendingYT = null;
+  $('#np-youtube').hidden = true;
+  if (!keepAudio && audio.getAttribute('src')) {
+    setPlaybackSession(false);
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
   }
+  updateMediaPosition();
   if (ytReady) {
     try { ytPlayer.stopVideo(); } catch { /* player belum siap */ }
   }
 }
 
-async function resolvePlayback(t) {
+function directPlayback(t) {
   if (t.source === 'youtube') return { kind: 'yt', ids: [t.id], i: 0 };
   if (t.source === 'radio') { radioClicked(t); return { kind: 'audio', src: t.src, live: true }; }
   if (t.source !== 'catalog') return { kind: 'audio', src: t.src };
+  return null;
+}
+
+async function resolveCatalogPlayback(t) {
   if (state.keys.youtube) {
     try {
       const ids = await findOnYouTube(t);
@@ -236,14 +301,16 @@ async function playTrack(t, autoplay = true) {
     remoteCmd('load', { ...packQueue(), ctx: packCtx(state.context) });
     return;
   }
-  const token = ++playToken;
   state.current = t;
   state.loaded = true;
   state.playback = null;
-  state.resolving = true;
   ytRetries = 0;
   ytLastPos = 0;
-  stopAll();
+  // Ganti sumber langsung agar sesi audio tidak terputus saat berganti lagu di latar belakang.
+  let pb = directPlayback(t);
+  stopAll({ keepAudio: pb?.kind === 'audio' && autoplay && (!document.hidden || state.backgroundAudio) });
+  const token = playToken;
+  state.resolving = true;
   setPlaying(false);
   startListen(t);
   saveQueueState();
@@ -251,9 +318,8 @@ async function playTrack(t, autoplay = true) {
   emit('track', t);
   jamPublish({ pos: 0, playing: autoplay });
 
-  let pb;
   try {
-    pb = await resolvePlayback(t);
+    if (!pb) pb = await resolveCatalogPlayback(t);
   } catch (err) {
     if (token !== playToken) return;
     state.resolving = false;
@@ -280,28 +346,23 @@ function startPlayback(autoplay) {
   startAtNext = 0;
   if (pb.kind === 'yt') {
     showYouTube(true);
-    const id = pb.ids[pb.i];
     ytSeekOnPlay = start;
-    if (!ytReady) {
-      pendingYT = { id, autoplay };
-      loadYouTubeApi();
-    } else if (autoplay) ytPlayer.loadVideoById(id);
-    else ytPlayer.cueVideoById(id);
+    loadYouTubeVideo(pb.ids[pb.i], autoplay);
   } else {
     showYouTube(false);
     audio.src = pb.src;
-    if (start && !pb.live) audio.addEventListener('loadedmetadata', () => { audio.currentTime = start; }, { once: true });
-    if (autoplay) {
-      audio.play().catch((err) => {
-        if (err.name !== 'AbortError') toast(`Gagal memutar: ${err.message}`);
-      });
+    if (start && !pb.live) {
+      audio.addEventListener('loadedmetadata', () => {
+        if (state.playback === pb) audio.currentTime = start;
+      }, { once: true });
     }
+    if (autoplay) playAudio();
   }
 }
 
 function togglePlay() {
   if (remoteActive()) return remoteCmd(state.isPlaying ? 'pause' : 'play');
-  if (state.resolving) return;
+  if (state.resolving || !playbackAllowed()) return;
   if (!state.current) {
     if (state.queue.length) playIndex(Math.max(0, state.index));
     else if (state.userQueue.length) next();
@@ -314,7 +375,7 @@ function togglePlay() {
     if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
     else ytPlayer.playVideo();
   } else if (audio.paused) {
-    audio.play().catch(() => {});
+    playAudio();
   } else {
     audio.pause();
   }
@@ -322,6 +383,7 @@ function togglePlay() {
 
 function pausePlayback() {
   if (remoteActive()) return remoteCmd('pause');
+  if (pendingYT) pendingYT.autoplay = false;
   if (isYouTube()) { if (ytReady) ytPlayer.pauseVideo(); }
   else audio.pause();
 }
@@ -362,6 +424,7 @@ function prev() {
 }
 
 function onEnded() {
+  if (!playbackAllowed()) return setPlaying(false);
   if (jamActive()) {
     if (!jam.isHost) { setPlaying(false); return; } // host yang menentukan lagu berikutnya
     if (state.repeat !== 'one' && jamAdvance()) return;
@@ -376,7 +439,7 @@ function onEnded() {
   if (state.repeat === 'one') {
     seek(0);
     if (isYouTube()) ytPlayer.playVideo();
-    else audio.play().catch(() => {});
+    else playAudio();
   } else {
     // Transisi halus: lagu berikutnya (token berikutnya) mulai pelan lalu naik
     if (state.fadeSec && !state.current?.live) fadeInFor = playToken + 1;
@@ -526,7 +589,7 @@ function seek(sec) {
   }
   jamPublish({ pos: sec });
   if (isYouTube()) {
-    if (ytReady) ytPlayer.seekTo(sec, true);
+    if (ytReady && !document.hidden) ytPlayer.seekTo(sec, true);
   } else if (audio.getAttribute('src')) {
     audio.currentTime = sec;
   }
@@ -657,7 +720,7 @@ function setPlaying(playing) {
     const p = playing && isCtxPlaying(b.dataset.ctxPlay);
     b.textContent = p ? '⏸' : '▶';
   }
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
 
 function updateModeButtons() {
@@ -744,8 +807,46 @@ function cycleRepeat() {
   updateModeButtons();
 }
 
+function setupMediaSession() {
+  const session = navigator.mediaSession;
+  if (!session?.setActionHandler) return;
+  const actions = {
+    play: () => !state.isPlaying && togglePlay(),
+    pause: () => state.isPlaying && togglePlay(),
+    previoustrack: prev,
+    nexttrack: () => next(false),
+    seekto: ({ seekTime }) => {
+      if (state.playback?.kind !== 'audio' || state.playback.live || !Number.isFinite(seekTime)) return;
+      if (Number.isFinite(audio.duration)) seek(Math.max(0, Math.min(seekTime, audio.duration)));
+    },
+  };
+  for (const [name, handler] of Object.entries(actions)) {
+    try {
+      session.setActionHandler(name, (details) => {
+        if (playbackAllowed() || remoteActive()) handler(details);
+      });
+    } catch (err) {
+      console.warn('MediaSession', name, err);
+    }
+  }
+  for (const event of ['durationchange', 'playing', 'pause', 'seeked', 'ratechange']) {
+    audio.addEventListener(event, updateMediaPosition);
+  }
+}
+
+function updateMediaPosition() {
+  const session = navigator.mediaSession;
+  if (!session?.setPositionState) return;
+  const { duration, currentTime, playbackRate } = audio;
+  if (state.playback?.kind !== 'audio' || state.playback.live || !Number.isFinite(duration) || duration <= 0 || !playbackRate) {
+    session.setPositionState();
+    return;
+  }
+  session.setPositionState({ duration, position: Math.max(0, Math.min(currentTime, duration)), playbackRate });
+}
+
 function updateMediaSession() {
-  if (!('mediaSession' in navigator) || !state.current) return;
+  if (!navigator.mediaSession || typeof MediaMetadata === 'undefined' || !state.current) return;
   const t = state.current;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: t.title,

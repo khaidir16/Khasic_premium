@@ -73,6 +73,7 @@
     </main>
   </div>
 
+  <audio id="audio-player" preload="metadata"></audio>
   <!-- Player YouTube harus tetap terlihat (min. 200×200 px) sesuai ketentuan YouTube -->
   <div id="yt-wrap" class="yt-wrap hidden">
     <div class="yt-frame"><div id="yt-player"></div></div>
@@ -163,6 +164,7 @@
           <button class="icon" data-act="queue" title="Antrian" aria-label="Antrian">☰</button>
         </div>
       </div>
+      <a id="np-youtube" class="ghost" target="_blank" rel="noopener" hidden>Buka di YouTube Music</a>
       <section id="np-lyrics" class="np-lyrics">
         <div class="np-lyrics-head"><h3>Lirik</h3><button type="button" class="link-btn" data-act="lyric-share">↗ Bagikan lirik</button></div>
         <div id="np-lyrics-body" class="np-lyrics-body"></div>
@@ -249,6 +251,11 @@
         <small>Volume memudar di akhir lagu dan naik pelan di awal lagu berikutnya saat berganti otomatis.
           <span id="fade-ios-note" hidden>Di iPhone/iPad, iOS tidak mengizinkan aplikasi web mengatur volume, jadi transisi ini tidak terdengar.</span></small>
       </div>
+      <label class="check">
+        <input id="opt-background" type="checkbox" aria-describedby="background-note">
+        Putar audio di latar belakang
+      </label>
+      <small id="background-note">Radio, Audius, Jamendo, dan cuplikan lagu bisa tetap diputar saat layar terkunci jika perangkat mendukungnya. Video YouTube akan dijeda.</small>
       <label class="check">
         <input id="opt-autoplay" type="checkbox">
         Putar otomatis lagu serupa saat antrian habis

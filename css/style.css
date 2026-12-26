@@ -439,6 +439,7 @@ body.yt-on .np-art-slot img { visibility: hidden; }
 .np-controls { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; }
 .np-extra { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .np-extra > div { display: flex; gap: 6px; }
+#np-youtube { margin-top: 12px; min-height: 44px; }
 .np-lyrics {
   margin-top: 28px; border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--np) 75%, #000);
 }
