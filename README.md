@@ -165,6 +165,29 @@ hapus satu/semua.
 
 Semua data pengguna (playlist, suka, statistik, pengaturan) disimpan di perangkat (localStorage).
 
+### Uji kelayakan sumber audio
+
+Jalankan `node server/check-audio.js audius` dengan Node.js 22 untuk menguji 100 rekaman acuan tanpa mengubah
+pemutar atau menulis ke Firestore. Untuk menguji `jamendo` atau `openverse`, ganti nama sumber dan sediakan
+`JAMENDO_CLIENT_ID` atau `OPENVERSE_TOKEN` melalui lingkungan proses. Jangan simpan kredensial di repositori.
+Jika proses terhenti pada lagu ke-28, lanjutkan dengan `node server/check-audio.js audius 28`.
+
+Sampel tetap mencakup pop Indonesia, dangdut, musik Timur, reggae, K-Pop, DJ, dan musik Barat.
+Setiap baris JSON mewakili satu ID iTunes. Skrip memeriksa maksimal 20 hasil untuk nama artis utama dan judul.
+`matches` menghitung kandidat dengan nama artis di kredit atau judul, versi yang sesuai, dan selisih durasi
+maksimal lima detik. `streams` menghitung kandidat dengan penanda akses streaming di Audius atau URL audio
+di sumber lain. `sameArtist` dan `verifiedArtist` menyaring lagi berdasarkan nama akun dan status verifikasi.
+Nilai `null` berarti sumber tidak menyediakan status tersebut.
+
+Hitung satu lagu sekali meskipun ada banyak unggahan. Periksa identitas rekaman, hak pemutaran, dan pemutaran
+sampai selesai secara terpisah sebelum menghitungnya untuk target 80 dari 100 lagu. Uji pencocokan dengan
+`node --test server/check-audio.test.js`.
+
+Pada 26 Desember 2026, Audius mengembalikan hasil untuk 35 dari 100 lagu. Sebanyak 13 lagu memiliki
+kandidat yang cocok dan 11 di antaranya memiliki penanda akses streaming. Identitas pengunggah belum
+cukup untuk memastikan versi resmi. Jamendo dan Openverse belum bisa diuji. Pemutar utama tetap memakai
+urutan sumber sebelumnya.
+
 ## Menjalankan
 YouTube embed **tidak berjalan dari `file://`**, jadi jalankan lewat server lokal:
 
