@@ -469,7 +469,6 @@ function init() {
     }
     syncScreenLock();
     updateBackgroundPlayback();
-    if (npOpen) updateSpotifyLink();
     state.autoplay = $('#opt-autoplay').checked;
     setVideoSize($('input[name=opt-video]:checked')?.value || state.videoSize);
     setFade(Number($('input[name=opt-fade]:checked')?.value ?? state.fadeSec));
@@ -527,8 +526,6 @@ function init() {
   });
 
   setupMediaSession();
-  $('#spotify-open').addEventListener('click', pauseForSpotify);
-  $('#spotify-edit').addEventListener('click', () => editSpotifyLink(state.current));
   $('#np-youtube').addEventListener('click', (e) => {
     if (!isYouTube()) return e.preventDefault();
     const url = new URL(e.currentTarget.href);
@@ -582,7 +579,6 @@ function init() {
   });
   on('playback', () => {
     updateNowPlaying();
-    if (npOpen) updateSpotifyLink();
     positionYouTube();
     refreshLyricViews();
   });

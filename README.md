@@ -43,14 +43,6 @@ Ketik judul → saran & hasil langsung muncul → klik → diputar.
   Putar audio sebelum berpindah aplikasi atau mengunci layar. Biarkan tab atau aplikasi tetap terbuka.
   Dukungan pemutaran dan kontrol layar kunci bergantung pada perangkat dan peramban. Untuk menjeda audio saat
   meninggalkan aplikasi, nonaktifkan *Pengaturan → Putar audio di latar belakang* di perangkat itu.
-- **Spotify**: pilih *Sedang Diputar → Putar di latar belakang* atau *⋯ → Cari di Spotify* pada lagu.
-  Jika audio sudah bisa diputar di latar belakang, tombolnya bertuliskan *Dengarkan di Spotify*.
-  MusikKu menjeda pemutar lokal dan membuka pencarian judul dan artis di aplikasi Spotify atau pemutar webnya.
-  Pilih lagu dan tekan *Putar* di Spotify sebelum mengunci layar. Mengunci layar tidak otomatis membuka
-  Spotify. Posisi dan antrean MusikKu tidak ikut pindah.
-  Agar lain kali langsung membuka lagu yang sama, salin tautan lagu dari menu *Bagikan* di Spotify, lalu pilih
-  *Tautkan lagu* di MusikKu. Perangkat hanya menyimpan ID lagu Spotify. Pilih *Ubah tautan* untuk mengganti
-  atau menghapusnya. Fitur ini tidak berlaku untuk siaran radio.
 - **YouTube** dijeda saat MusikKu tidak terlihat. Jika antrean mencapai video YouTube, kembali ke MusikKu dan
   tekan *Putar*. Pilihan *Sedang Diputar → Buka di YouTube Music* membuka video di layanan resmi.
   Pemutaran di latar belakang di sana mengikuti ketentuan akun YouTube Music.
