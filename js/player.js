@@ -388,6 +388,20 @@ function pausePlayback() {
   else audio.pause();
 }
 
+function pauseForSpotify() {
+  if (remoteActive()) return;
+  // Batalkan pencarian dan perpindahan lagu yang tertunda agar pemutar lokal tidak mulai lagi.
+  playToken++;
+  pausePlayback();
+  if (state.resolving) {
+    state.resolving = false;
+    state.loaded = false;
+    startAtNext = 0;
+    showYouTube(false);
+    emit('playback');
+  }
+}
+
 function next(auto = false) {
   if (remoteActive()) return remoteCmd('next');
   if (state.userQueue.length) {

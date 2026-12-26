@@ -265,8 +265,9 @@ function openMenu(items, anchor, header) {
   for (const it of items) {
     if (!it) continue;
     if (it.sep) { box.append(el('hr')); continue; }
-    box.append(el('button', {
-      class: 'menu-item', role: 'menuitem', type: 'button',
+    box.append(el(it.href ? 'a' : 'button', {
+      class: 'menu-item', role: 'menuitem',
+      ...(it.href ? { href: it.href, target: '_blank', rel: 'noopener noreferrer' } : { type: 'button' }),
       onclick: () => {
         if (it.submenu) return openMenu(it.submenu(), menuAnchor, { label: it.label, ...(mobile ? header : {}) });
         closeMenu();
@@ -306,11 +307,13 @@ function playlistSubmenu(tracks) {
 
 function openTrackMenu(t, anchor, opts = {}) {
   const { playlistId, index, queue, onRemove, removeLabel = 'Hapus dari playlist ini' } = opts;
+  const spotify = spotifyTarget(t);
   openMenu([
     { icon: '＋', label: 'Tambahkan ke playlist', submenu: playlistSubmenu(t) },
     playlistId ? { icon: '−', label: 'Hapus dari playlist ini', action: () => removeFromPlaylist(playlistId, index) } : null,
     onRemove ? { icon: '−', label: removeLabel, action: () => onRemove(index) } : null,
     { icon: '♥', label: isLiked(t) ? 'Hapus dari Lagu yang Disukai' : 'Simpan ke Lagu yang Disukai', action: () => toggleLike(t) },
+    spotify ? { icon: '↗', label: spotify.label, href: spotify.href, action: pauseForSpotify } : null,
     { sep: true },
     { icon: '⤵', label: 'Putar berikutnya', action: () => playNext(t) },
     { icon: '☰', label: 'Tambahkan ke antrian', action: () => addToQueue(t) },
@@ -395,6 +398,65 @@ function editPlaylistDialog(p) {
     if (d.returnValue === 'save') updatePlaylist(p.id, { name: $('#pl-name').value, desc: $('#pl-desc').value });
   }, { once: true });
   d.showModal();
+}
+
+function spotifyTrackId(value) {
+  if (typeof value !== 'string') return '';
+  const match = /^(?:https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/|spotify:track:)([a-zA-Z0-9]{22})\/?(?:[?#]\S*)?$/.exec(value.trim());
+  return match?.[1] || '';
+}
+
+function spotifyTarget(t) {
+  if (!t || t.live || t.source === 'radio') return null;
+  const id = store.get(`spotify:${keyOf(t)}`, spotifyTrackId(t.link));
+  if (typeof id === 'string' && /^[a-zA-Z0-9]{22}$/.test(id)) {
+    return { label: 'Buka di Spotify', href: `https://open.spotify.com/track/${id}`, id };
+  }
+
+  const { title, artist } = t.source === 'youtube' ? tidyYouTube(t.title, t.artist) : t;
+  const query = [title, artist].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  if (!query || query === '.' || query === '..') return null;
+  return { label: 'Cari di Spotify', href: `https://open.spotify.com/search/${encodeURIComponent(query)}` };
+}
+
+function editSpotifyLink(t) {
+  const target = spotifyTarget(t);
+  if (!target) return;
+  const input = el('input', {
+    type: 'text', inputmode: 'url', autocomplete: 'off', placeholder: 'https://open.spotify.com/track/…',
+    value: target.id ? target.href : '', oninput: () => input.setCustomValidity(''),
+  });
+  const form = el('form', { method: 'dialog' },
+    el('h2', { text: 'Tautan lagu Spotify' }),
+    el('p', { 'data-no-tr': true, text: [t.title, t.artist].filter(Boolean).join(' • ') }),
+    el('label', {}, 'Tempel tautan dari Bagikan di Spotify', input),
+    el('small', { text: 'Tautan ini hanya disimpan di perangkat ini.' }),
+    el('div', { class: 'dialog-actions' },
+      target.id ? el('button', { type: 'button', class: 'ghost', onclick: () => save('') }, 'Hapus') : null,
+      el('button', { type: 'button', class: 'ghost', onclick: () => dialog.close() }, 'Batal'),
+      el('button', { type: 'submit', class: 'primary' }, 'Simpan')));
+  const dialog = el('dialog', { class: 'ask-dialog' }, form);
+  function save(id) {
+    const key = `spotify:${keyOf(t)}`;
+    store.set(key, id);
+    if (store.get(key, null) !== id) {
+      input.setCustomValidity(tr('Tautan Spotify tidak bisa disimpan di perangkat ini.'));
+      return input.reportValidity();
+    }
+    dialog.close();
+    if (npOpen) updateSpotifyLink();
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = spotifyTrackId(input.value);
+    if (id) return save(id);
+    input.setCustomValidity(tr('Gunakan tautan lagu Spotify, bukan tautan album atau playlist.'));
+    input.reportValidity();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  input.select();
 }
 
 function trackShareUrl(t) {

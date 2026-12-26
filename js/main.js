@@ -518,6 +518,8 @@ function init() {
   });
 
   setupMediaSession();
+  $('#spotify-open').addEventListener('click', pauseForSpotify);
+  $('#spotify-edit').addEventListener('click', () => editSpotifyLink(state.current));
   $('#np-youtube').addEventListener('click', (e) => {
     if (!isYouTube()) return e.preventDefault();
     const url = new URL(e.currentTarget.href);

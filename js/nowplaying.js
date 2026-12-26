@@ -60,10 +60,20 @@ function renderNowPlaying() {
   $('#np-big-artist').replaceChildren(artistLink(t));
   $('#np-big-like').classList.toggle('on', isLiked(t));
   $('#np-source').textContent = playbackLabel();
+  updateSpotifyLink();
   dominantColor(t.artwork).then((c) => $('#np').style.setProperty('--np', c));
   $('#np').style.setProperty('--np-img', t.artwork ? `url("${artUrl(t.artwork, 600)}")` : 'none');
   mountLyrics($('#np-lyrics-body'), { compact: true });
   positionYouTube();
+}
+
+function updateSpotifyLink() {
+  const target = spotifyTarget(state.current);
+  $('#np-spotify').hidden = !target;
+  if (!target) return;
+  $('#spotify-open').href = target.href;
+  $('#spotify-target').textContent = target.label;
+  $('#spotify-edit').textContent = target.id ? 'Ubah tautan' : 'Tautkan lagu';
 }
 
 function playbackLabel() {
